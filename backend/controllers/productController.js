@@ -1,17 +1,22 @@
 const Product = require("../models/productModel");
-const Category = require("../models/categoryModel");
 const cloudinary = require("../utils/cloudinary");
 const HttpError = require("../utils/httpError");
 const { getStoreFor } = require("../utils/storeAccess");
 const { findCategory } = require("./categoryController");
 const { readListQuery, countPages } = require("../utils/pagination");
 
-// Finds a product and checks the store through its category
+// Finds a product and checks that the user can use its store
 const findProduct = async (user, id) => {
   const product = await Product.findById(id);
   if (!product) throw new HttpError(404, "Product not found");
-  await findCategory(user, product.categoryID);
+  await getStoreFor(user, product.storeID);
   return product;
+};
+
+// A product can only use a category of its own store
+const checkCategory = async (user, categoryID, storeID) => {
+  const category = await findCategory(user, categoryID);
+  if (String(category.storeID) !== String(storeID)) throw new HttpError(400, "This category is from another store");
 };
 
 const uploadImages = async (files = []) => {
@@ -24,9 +29,7 @@ const getAllProducts = async (req, res) => {
   const store = await getStoreFor(req.user, req.query.storeID);
   const { perPage, skip, search, status } = readListQuery(req.query);
 
-  // A product belongs to a store through its category
-  const categoryIDs = await Category.find({ storeID: store.id }).distinct("_id");
-  const condition = { categoryID: { $in: categoryIDs }, name: search };
+  const condition = { storeID: store.id, name: search };
   if (status) condition.status = status;
   const [total, products] = await Promise.all([
     Product.countDocuments(condition),
@@ -42,10 +45,11 @@ const getOneProduct = async (req, res) => {
 
 // Create new product with image upload
 const createProduct = async (req, res) => {
+  const store = await getStoreFor(req.user, req.body.storeID);
   const { name, status, categoryID, price } = req.body;
-  const product = new Product({ name, status, categoryID, price });
+  const product = new Product({ name, status, categoryID, price, storeID: store.id });
   await product.validate();
-  await findCategory(req.user, categoryID);
+  await checkCategory(req.user, categoryID, store.id);
   product.images = await uploadImages(req.files);
   await product.save();
   res.status(201).send({ message: "Product created successfully", product });
@@ -57,7 +61,7 @@ const updateProduct = async (req, res) => {
   const { name, status, categoryID, price } = req.body;
   product.set({ name, status, categoryID, price });
   await product.validate();
-  await findCategory(req.user, categoryID);
+  await checkCategory(req.user, categoryID, product.storeID);
 
   // Only images that the product already has can be kept
   const keptImages = [].concat(req.body.images || []).filter((url) => product.images.includes(url));

@@ -11,7 +11,7 @@ const getMyStores = async (req, res) => {
 const createStore = async (req, res) => {
   const name = String(req.body.name || "").trim();
   if (!/^(?!-)(?!.*--)[A-Za-z0-9-]{1,63}(?<!-)$/.test(name)) throw new HttpError(400, "Store name is invalid");
-  if (await Store.exists({ name })) throw new HttpError(409, "Name not available");
+  if (await Store.findByName(name)) throw new HttpError(409, "Name not available");
 
   const store = await Store.create({ name, userID: req.user.id });
   res.status(201).send(store);

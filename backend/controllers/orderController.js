@@ -1,6 +1,5 @@
 const Order = require("../models/orderModel");
 const Product = require("../models/productModel");
-const Category = require("../models/categoryModel");
 const HttpError = require("../utils/httpError");
 const { getStoreFor } = require("../utils/storeAccess");
 const { findCustomer } = require("./customerController");
@@ -33,10 +32,9 @@ const getAllOrders = async (req, res) => {
 const readItems = async (items, storeID) => {
   if (!Array.isArray(items) || items.length === 0) throw new HttpError(400, "Add at least one product");
 
-  const categoryIDs = await Category.find({ storeID }).distinct("_id");
   const products = await Product.find({
     _id: { $in: items.map((item) => item.productID) },
-    categoryID: { $in: categoryIDs },
+    storeID,
     status: "Active",
   });
 

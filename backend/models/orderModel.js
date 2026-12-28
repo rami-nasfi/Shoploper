@@ -19,7 +19,7 @@ let orderSchema = new mongoose.Schema(
     customerID: { type: mongoose.Schema.ObjectId, ref: "customer", required: true },
     // Kept with the order, so it can be searched and survives if the customer is deleted
     customerName: { type: String, required: true },
-    storeID: { type: mongoose.Schema.ObjectId, ref: "store", required: true },
+    storeID: { type: mongoose.Schema.ObjectId, ref: "store", required: true, index: true },
     items: [itemSchema],
     total: { type: Number, required: true },
     status: { type: String, enum: { values: ORDER_STATUS, message: "Invalid status" }, default: "Pending" },

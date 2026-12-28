@@ -25,7 +25,7 @@ const as = (token) => (method, url, data) => request(app)[method](url).set("Auth
 
 async function addProduct({ api, storeID }, name = "Linen shirt", price = 39.9) {
   const category = (await api("post", "/category/create", { name: "Shirts", status: "Active", storeID }).expect(201)).body;
-  const { body } = await api("post", "/product/create", { name, price, status: "Active", categoryID: category._id }).expect(201);
+  const { body } = await api("post", "/product/create", { name, price, status: "Active", categoryID: category._id, storeID }).expect(201);
   return { category, product: body.product };
 }
 
@@ -130,7 +130,7 @@ describe("catalogue", () => {
   test("a negative price is refused with a clear message", async () => {
     const admin = await createAdmin("rami");
     const { category } = await addProduct(admin);
-    const { body } = await admin.api("post", "/product/create", { name: "X", price: -1, categoryID: category._id }).expect(400);
+    const { body } = await admin.api("post", "/product/create", { name: "X", price: -1, categoryID: category._id, storeID: admin.storeID }).expect(400);
     expect(body.message).toBe("Price cannot be negative");
   });
 });
@@ -178,4 +178,75 @@ test("the store menu is saved", async () => {
   expect((await api("get", `/theme/${storeID}`).expect(200)).body.nav).toEqual([]);
   await api("put", `/theme/${storeID}`, { nav: [{ index: 1, text: "Home", link: "/" }] }).expect(200);
   expect((await api("get", `/theme/${storeID}`).expect(200)).body.nav).toHaveLength(1);
+});
+
+describe("one user, several stores", () => {
+  test("each store has its own catalogue, customers, orders, menu and team", async () => {
+    const first = await createAdmin("rami");
+    const { api } = first;
+    const second = { api, storeID: (await api("post", "/store/create", { name: "second-store" }).expect(201)).body._id };
+    const { product } = await addProduct(first);
+    const customer = await addCustomer(first);
+    const items = [{ productID: product._id, quantity: 1 }];
+    await api("post", "/order/create", { storeID: first.storeID, customerID: customer._id, items }).expect(201);
+    await api("put", `/theme/${first.storeID}`, { nav: [{ index: 1, text: "Home", link: "/" }] }).expect(200);
+    await api("post", "/user/staff", { name: "Lina", email: "lina@shop.test", password: "secret123", storeID: first.storeID }).expect(201);
+
+    const query = `?storeID=${second.storeID}`;
+    expect((await api("get", `/category${query}`)).body.categories).toEqual([]);
+    expect((await api("get", `/product${query}`)).body.products).toEqual([]);
+    expect((await api("get", `/customer${query}`)).body.customers).toEqual([]);
+    expect((await api("get", `/order${query}`)).body.orders).toEqual([]);
+    expect((await api("get", `/theme/${second.storeID}`)).body.nav).toEqual([]);
+    expect((await api("get", `/user/store/${second.storeID}`)).body.users).toEqual([]);
+    expect((await api("get", `/dashboard/${second.storeID}`)).body).toMatchObject({ earnings: 0, orders: 0, customers: 0, products: 0 });
+
+    // The same user still cannot mix his two stores
+    await api("post", "/order/create", { storeID: second.storeID, customerID: customer._id, items }).expect(400);
+    const mixed = { name: "Mixed", price: 5, categoryID: product.categoryID, storeID: second.storeID };
+    await api("post", "/product/create", mixed).expect(400);
+  });
+
+  test("two stores cannot have the same address, even with capital letters", async () => {
+    const { api } = await createAdmin("rami");
+    await api("post", "/store/create", { name: "RAMI-Store" }).expect(409);
+  });
+});
+
+describe("public shop", () => {
+  test("anyone can see the active products of one store, and nothing private", async () => {
+    const rami = await createAdmin("rami");
+    const other = await createAdmin("other");
+    const { category, product } = await addProduct(rami);
+    const foreign = await addProduct(other, "Other shirt");
+    const hidden = { name: "Hidden", price: 5, status: "Inactive", categoryID: category._id, storeID: rami.storeID };
+    await rami.api("post", "/product/create", hidden).expect(201);
+
+    const shop = (await request(app).get("/shop/RAMI-store").expect(200)).body;
+    expect(Object.keys(shop).sort()).toEqual(["categories", "menu", "name"]);
+    expect(shop.categories).toHaveLength(1);
+    const { body } = await request(app).get("/shop/rami-store/product").expect(200);
+    expect(body.products.map(({ name }) => name)).toEqual(["Linen shirt"]);
+
+    await request(app).get(`/shop/rami-store/product/${product._id}`).expect(200);
+    await request(app).get(`/shop/rami-store/product/${foreign.product._id}`).expect(404);
+    await request(app).get(`/shop/rami-store/product?category=${foreign.category._id}`).expect(200, { products: [], totalPages: 1 });
+    await request(app).get("/shop/unknown").expect(404);
+  });
+
+  test("hiding a category hides its products", async () => {
+    const rami = await createAdmin("rami");
+    const { category, product } = await addProduct(rami);
+    await rami.api("put", `/category/${category._id}`, { name: "Shirts", status: "Inactive" }).expect(200);
+    await request(app).get(`/shop/rami-store/product/${product._id}`).expect(404);
+  });
+});
+
+test("an old product without a store gets the one of its category", async () => {
+  const rami = await createAdmin("rami");
+  const { product } = await addProduct(rami);
+  const products = mongoose.connection.collection("products");
+  await products.updateOne({}, { $unset: { storeID: "" } });
+  await require("../utils/addStoreToProducts")();
+  expect(String((await products.findOne({ name: product.name })).storeID)).toBe(rami.storeID);
 });

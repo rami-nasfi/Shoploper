@@ -7,7 +7,7 @@ let categorySchema = new mongoose.Schema(
     name: { type: String, required: [true, "Name is required"], trim: true },
     status: { type: String, enum: { values: ["Active", "Inactive"], message: "Choose a status" }, default: "Active" },
     categoryID: { type: mongoose.Schema.ObjectId, ref: "category", required: false },
-    storeID: { type: mongoose.Schema.ObjectId, ref: "store" },
+    storeID: { type: mongoose.Schema.ObjectId, ref: "store", required: [true, "Store is required"], index: true },
   },
   { timestamps: true }
 );
