@@ -9,6 +9,7 @@ const themeSchema = new Schema(
       required: true,
       ref: "Store", // Reference to the Store model if you have one
     },
+    style: { type: String, enum: { values: ["classic", "elegant", "bold"], message: "Choose a theme" }, default: "classic" },
     nav: [
       {
         _id: false, // Exclude _id field for subdocuments in the nav array

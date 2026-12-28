@@ -2,20 +2,21 @@ const Product = require("../models/productModel");
 const cloudinary = require("../utils/cloudinary");
 const HttpError = require("../utils/httpError");
 const { getStoreFor } = require("../utils/storeAccess");
+const { MEMBER } = require("../utils/rights");
 const { findCategory } = require("./categoryController");
 const { readListQuery, countPages } = require("../utils/pagination");
 
 // Finds a product and checks that the user can use its store
-const findProduct = async (user, id) => {
+const findProduct = async (user, id, right) => {
   const product = await Product.findById(id);
   if (!product) throw new HttpError(404, "Product not found");
-  await getStoreFor(user, product.storeID);
+  await getStoreFor(user, product.storeID, right);
   return product;
 };
 
 // A product can only use a category of its own store
 const checkCategory = async (user, categoryID, storeID) => {
-  const category = await findCategory(user, categoryID);
+  const category = await findCategory(user, categoryID, "products");
   if (String(category.storeID) !== String(storeID)) throw new HttpError(400, "This category is from another store");
 };
 
@@ -26,7 +27,7 @@ const uploadImages = async (files = []) => {
 
 // Display the products of a store
 const getAllProducts = async (req, res) => {
-  const store = await getStoreFor(req.user, req.query.storeID);
+  const store = await getStoreFor(req.user, req.query.storeID, MEMBER);
   const { perPage, skip, search, status } = readListQuery(req.query);
 
   const condition = { storeID: store.id, name: search };
@@ -40,12 +41,12 @@ const getAllProducts = async (req, res) => {
 
 // Display one product
 const getOneProduct = async (req, res) => {
-  res.send(await findProduct(req.user, req.params.id));
+  res.send(await findProduct(req.user, req.params.id, MEMBER));
 };
 
 // Create new product with image upload
 const createProduct = async (req, res) => {
-  const store = await getStoreFor(req.user, req.body.storeID);
+  const store = await getStoreFor(req.user, req.body.storeID, "products");
   const { name, status, categoryID, price } = req.body;
   const product = new Product({ name, status, categoryID, price, storeID: store.id });
   await product.validate();
@@ -57,7 +58,7 @@ const createProduct = async (req, res) => {
 
 // Update product
 const updateProduct = async (req, res) => {
-  const product = await findProduct(req.user, req.params.id);
+  const product = await findProduct(req.user, req.params.id, "products");
   const { name, status, categoryID, price } = req.body;
   product.set({ name, status, categoryID, price });
   await product.validate();
@@ -72,7 +73,7 @@ const updateProduct = async (req, res) => {
 
 // Delete product
 const deleteProduct = async (req, res) => {
-  const product = await findProduct(req.user, req.params.id);
+  const product = await findProduct(req.user, req.params.id, "products");
   await product.deleteOne();
   res.send({ message: "Product deleted" });
 };

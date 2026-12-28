@@ -29,6 +29,16 @@ async function addProduct({ api, storeID }, name = "Linen shirt", price = 39.9) 
   return { category, product: body.product };
 }
 
+// The owner invites somebody, who opens the link and chooses his password
+async function addStaff({ api, storeID }, rights, email = "lina@shop.test") {
+  const { body } = await api("post", "/user/invite", { email, rights, storeID }).expect(201);
+  await request(app).post(`/user/invitation/${body.token}`).send({ name: "Lina", password: "secret123" }).expect(201);
+  const { body: login } = await request(app).post("/user/login").send({ email, password: "secret123" }).expect(200);
+  return { api: as(login.token), id: login.id, store: login.store[0] };
+}
+
+const settings = (country, change = {}) => ({ country, description: "", whatsapp: "", cashOnDelivery: true, ...change });
+
 const addCustomer = async ({ api, storeID }) =>
   (await api("post", "/customer/create", { name: "Sara", email: "sara@mail.test", storeID }).expect(201)).body;
 
@@ -76,18 +86,15 @@ describe("stores", () => {
 
   test("staff can work on orders but cannot manage the catalogue or the team", async () => {
     const admin = await createAdmin("rami");
-    const staff = { name: "Lina", email: "lina@shop.test", password: "secret123" };
-    const { body: created } = await admin.api("post", "/user/staff", { ...staff, storeID: admin.storeID }).expect(201);
-    const { body: login } = await request(app).post("/user/login").send(staff).expect(200);
-    expect(login.store[0]._id).toBe(admin.storeID);
+    const { api, id, store } = await addStaff(admin, ["orders"]);
+    expect(store._id).toBe(admin.storeID);
 
-    const api = as(login.token);
     const { product } = await addProduct(admin);
     await api("get", `/product?storeID=${admin.storeID}`).expect(200);
     await api("delete", `/product/${product._id}`).expect(403);
     await api("get", `/user/store/${admin.storeID}`).expect(403);
 
-    await admin.api("delete", `/user/staff/${created.id}`).expect(200);
+    await admin.api("delete", `/user/staff/${id}`).expect(200);
     await api("get", "/store").expect(401);
   });
 });
@@ -155,7 +162,7 @@ describe("orders", () => {
     await rami.api("post", "/order/create", { storeID: rami.storeID, customerID: customer._id, items }).expect(400);
 
     const foreignCustomer = await addCustomer(other);
-    await rami.api("post", "/order/create", { storeID: rami.storeID, customerID: foreignCustomer._id, items }).expect(403);
+    await rami.api("post", "/order/create", { storeID: rami.storeID, customerID: foreignCustomer._id, items }).expect(400);
   });
 
   test("the dashboard counts only paid and shipped orders as earnings", async () => {
@@ -190,7 +197,7 @@ describe("one user, several stores", () => {
     const items = [{ productID: product._id, quantity: 1 }];
     await api("post", "/order/create", { storeID: first.storeID, customerID: customer._id, items }).expect(201);
     await api("put", `/theme/${first.storeID}`, { nav: [{ index: 1, text: "Home", link: "/" }] }).expect(200);
-    await api("post", "/user/staff", { name: "Lina", email: "lina@shop.test", password: "secret123", storeID: first.storeID }).expect(201);
+    await addStaff(first, ["orders"]);
 
     const query = `?storeID=${second.storeID}`;
     expect((await api("get", `/category${query}`)).body.categories).toEqual([]);
@@ -223,7 +230,8 @@ describe("public shop", () => {
     await rami.api("post", "/product/create", hidden).expect(201);
 
     const shop = (await request(app).get("/shop/RAMI-store").expect(200)).body;
-    expect(Object.keys(shop).sort()).toEqual(["categories", "menu", "name"]);
+    const publicKeys = ["cashOnDelivery", "categories", "currency", "description", "dial", "menu", "mobileMoney", "name", "style", "whatsapp"];
+    expect(Object.keys(shop).sort()).toEqual(publicKeys);
     expect(shop.categories).toHaveLength(1);
     const { body } = await request(app).get("/shop/rami-store/product").expect(200);
     expect(body.products.map(({ name }) => name)).toEqual(["Linen shirt"]);
@@ -249,4 +257,222 @@ test("an old product without a store gets the one of its category", async () => 
   await products.updateOne({}, { $unset: { storeID: "" } });
   await require("../utils/addStoreToProducts")();
   expect(String((await products.findOne({ name: product.name })).storeID)).toBe(rami.storeID);
+});
+
+describe("orders from the public shop", () => {
+  const visitor = { name: "Awa", phone: "07 07 12 34 56", address: "Cocody, Abidjan", paymentMethod: "cash" };
+
+  // A store in Ivory Coast, with one product at 5000 francs
+  async function openShop() {
+    const admin = await createAdmin("rami");
+    await admin.api("put", `/store/${admin.storeID}`, settings("CI")).expect(200);
+    const { category, product } = await addProduct(admin, "Wax dress", 5000);
+    const order = (change) =>
+      request(app)
+        .post("/shop/rami-store/order")
+        .send({ ...visitor, items: [{ productID: product._id, quantity: 2 }], expectedTotal: 10000, ...change });
+    return { admin, category, product, order };
+  }
+
+  test("a visitor orders without an account and the merchant receives it", async () => {
+    const { admin, order } = await openShop();
+    const { body } = await order().expect(201);
+    expect(body).toMatchObject({ total: 10000, currency: "XOF", paymentMethod: "cash" });
+    expect(body.reference).toMatch(/^[2-9A-Z]{4}-[2-9A-Z]{4}$/);
+
+    const { orders } = (await admin.api("get", `/order?storeID=${admin.storeID}&filter=${body.reference}`).expect(200)).body;
+    expect(orders).toHaveLength(1);
+    expect(orders[0]).toMatchObject({ customerName: "Awa", phone: "+2250707123456", address: "Cocody, Abidjan", source: "shop", status: "Pending" });
+  });
+
+  test("the price of the browser is never used, and the visitor is told if it changed", async () => {
+    const { admin, category, product, order } = await openShop();
+    await order({ expectedTotal: 2 }).expect(409);
+    await admin.api("put", `/product/${product._id}`, { name: "Wax dress", price: 6000, status: "Active", categoryID: category._id }).expect(200);
+    await order().expect(409);
+
+    const items = [{ productID: product._id, quantity: 2, price: 1 }, { productID: "unknown", quantity: 1 }];
+    const { body: cart } = await request(app).post("/shop/rami-store/cart").send({ items }).expect(200);
+    expect(cart).toMatchObject({ total: 12000, missing: ["unknown"] });
+    await order({ expectedTotal: 12000 }).expect(201);
+  });
+
+  test("products of another store, hidden products and bad quantities are refused", async () => {
+    const { admin, category, product, order } = await openShop();
+    const foreign = await addProduct(await createAdmin("other"), "Other", 5000);
+    await order({ items: [{ productID: foreign.product._id, quantity: 2 }] }).expect(409);
+    for (const quantity of [0, -1, 1.5, 100000]) await order({ items: [{ productID: product._id, quantity }] }).expect(400);
+    await order({ items: [{ productID: { $ne: null }, quantity: 2 }] }).expect(409);
+    await order({ items: [] }).expect(400);
+    await admin.api("put", `/category/${category._id}`, { name: "Shirts", status: "Inactive" }).expect(200);
+    await order().expect(409);
+  });
+
+  test("name, address and phone are checked", async () => {
+    const { order } = await openShop();
+    await order({ name: " " }).expect(400);
+    await order({ address: "" }).expect(400);
+    await order({ phone: "0707" }).expect(400);
+    await order({ phone: "+216 20 123 456" }).expect(201);
+  });
+
+  test("the same phone is the same customer, and an order cannot rename him", async () => {
+    const { admin, order } = await openShop();
+    await order().expect(201);
+    await order({ name: "Somebody else", phone: "+225 0707123456" }).expect(201);
+    const { customers } = (await admin.api("get", `/customer?storeID=${admin.storeID}`).expect(200)).body;
+    expect(customers.map(({ name }) => name)).toEqual(["Awa"]);
+  });
+
+  test("one phone cannot send many orders in an hour", async () => {
+    const { order } = await openShop();
+    for (let i = 0; i < 5; i++) await order().expect(201);
+    await order().expect(429);
+  });
+
+  test("mobile money needs a complete account and a transaction number", async () => {
+    const { admin, order } = await openShop();
+    const url = `/store/${admin.storeID}`;
+    const paid = { paymentMethod: "mobile_money", paymentReference: "TX-123" };
+    await order(paid).expect(400);
+    await admin.api("put", url, settings("CI", { mobileMoney: { enabled: true, operator: "Wave" } })).expect(400);
+    const mobileMoney = { enabled: true, operator: "Wave", number: "0505050505", holder: "Rami" };
+    await admin.api("put", url, settings("CI", { mobileMoney, cashOnDelivery: false })).expect(200);
+
+    const shop = (await request(app).get("/shop/rami-store").expect(200)).body;
+    expect(shop.mobileMoney).toEqual({ operator: "Wave", number: "+2250505050505", holder: "Rami" });
+    await order({ paymentMethod: "mobile_money" }).expect(400);
+    await order().expect(400);
+    await order(paid).expect(201);
+  });
+
+  test("with cash on delivery, a shipped order is not earned before it is delivered", async () => {
+    const { admin, order } = await openShop();
+    await order().expect(201);
+    const [{ _id }] = (await admin.api("get", `/order?storeID=${admin.storeID}`)).body.orders;
+    const earnings = async () => (await admin.api("get", `/dashboard/${admin.storeID}`).expect(200)).body.earnings;
+    await admin.api("put", `/order/${_id}`, { status: "Shipped" }).expect(200);
+    expect(await earnings()).toBe(0);
+    await admin.api("put", `/order/${_id}`, { status: "Delivered" }).expect(200);
+    expect(await earnings()).toBe(10000);
+  });
+
+  test("the currency cannot change after the first order", async () => {
+    const { admin, order } = await openShop();
+    await order().expect(201);
+    await admin.api("put", `/store/${admin.storeID}`, settings("TN")).expect(409);
+    await admin.api("put", `/store/${admin.storeID}`, settings("SN")).expect(200);
+  });
+});
+
+test("phone numbers get the same form", () => {
+  const normalizePhone = require("../utils/phone");
+  for (const text of ["0707123456", "07 07 12 34 56", "+225 07 07 12 34 56", "00225 0707123456", "2250707123456"]) {
+    expect(normalizePhone(text, "CI")).toBe("+2250707123456");
+  }
+  for (const text of ["0241234567", "241234567", "+233 (0)24 123 4567", "+233241234567"]) expect(normalizePhone(text, "GH")).toBe("+233241234567");
+  expect(normalizePhone("20 123 456", "TN")).toBe("+21620123456");
+  expect(normalizePhone("+33 6 12 34 56 78", "TN")).toBe("+33612345678");
+  for (const text of ["", "123", "call me", "20 123 45", { $ne: null }]) expect(normalizePhone(text, "TN")).toBeNull();
+  expect(normalizePhone("20123456", "")).toBeNull();
+});
+
+describe("team", () => {
+  test("each right opens only its own part", async () => {
+    const admin = await createAdmin("rami");
+    const { category } = await addProduct(admin);
+    const customer = await addCustomer(admin);
+    const { api, id } = await addStaff(admin, ["products"]);
+    const { storeID } = admin;
+
+    await api("post", "/product/create", { name: "Bag", price: 5, categoryID: category._id, storeID }).expect(201);
+    await api("get", `/order?storeID=${storeID}`).expect(403);
+    await api("get", `/customer/${customer._id}`).expect(403);
+    await api("get", `/dashboard/${storeID}`).expect(403);
+    await api("get", `/theme/${storeID}`).expect(403);
+    await api("put", `/store/${storeID}`, settings("TN")).expect(403);
+    await api("put", `/user/staff/${id}`, { rights: ["orders"] }).expect(403);
+    await api("post", "/user/invite", { email: "friend@shop.test", rights: ["orders"], storeID }).expect(403);
+
+    await admin.api("put", `/user/staff/${id}`, { rights: ["everything"] }).expect(400);
+    await admin.api("put", `/user/staff/${id}`, { rights: ["orders"] }).expect(200);
+    await api("get", `/order?storeID=${storeID}`).expect(200);
+    await api("post", "/product/create", { name: "Hat", price: 5, categoryID: category._id, storeID }).expect(403);
+  });
+
+  test("an invitation works once, and only for the invited email", async () => {
+    const admin = await createAdmin("rami");
+    const invite = async () => (await admin.api("post", "/user/invite", { email: "lina@shop.test", rights: ["orders"], storeID: admin.storeID }).expect(201)).body.token;
+    const accept = (token, change) =>
+      request(app).post(`/user/invitation/${token}`).send({ name: "Lina", password: "secret123", ...change });
+
+    const old = await invite();
+    const token = await invite();
+    await accept(old).expect(404);
+    await accept(token, { password: "123" }).expect(400);
+    const forged = { email: "other@shop.test", role: "admin", rights: ["products"] };
+    expect((await accept(token, forged).expect(201)).body.email).toBe("lina@shop.test");
+    await accept(token).expect(404);
+
+    const { users } = (await admin.api("get", `/user/store/${admin.storeID}`)).body;
+    expect(users[0]).toMatchObject({ email: "lina@shop.test", role: "staff", rights: ["orders"] });
+  });
+
+  test("a cancelled or expired invitation is refused, and the token is never listed", async () => {
+    const admin = await createAdmin("rami");
+    const invite = (email) => admin.api("post", "/user/invite", { email, rights: [], storeID: admin.storeID }).expect(201);
+    const first = (await invite("a@shop.test")).body.token;
+    const list = async () => (await admin.api("get", `/user/store/${admin.storeID}/invitations`).expect(200)).body.invitations;
+    const [invitation] = await list();
+    expect(invitation.tokenHash).toBeUndefined();
+    await admin.api("delete", `/user/invite/${invitation._id}`).expect(200);
+    await request(app).get(`/user/invitation/${first}`).expect(404);
+
+    const second = (await invite("b@shop.test")).body.token;
+    await mongoose.connection.collection("invitations").updateOne({}, { $set: { expiresAt: new Date(0) } });
+    await request(app).get(`/user/invitation/${second}`).expect(404);
+  });
+
+  test("only the owner can change the mobile money account", async () => {
+    const admin = await createAdmin("rami");
+    const { api } = await addStaff(admin, ["shop"]);
+    const mobileMoney = { enabled: true, operator: "D17", number: "20123456", holder: "Lina" };
+    const { body } = await api("put", `/store/${admin.storeID}`, settings("TN", { description: "Hello", mobileMoney })).expect(200);
+    expect(body.description).toBe("Hello");
+    expect(body.mobileMoney.enabled).toBe(false);
+  });
+});
+
+test("the theme style and the menu are saved separately", async () => {
+  const { api, storeID } = await createAdmin("rami");
+  await api("put", `/theme/${storeID}`, { nav: [{ index: 1, text: "Home", link: "/" }] }).expect(200);
+  await api("put", `/theme/${storeID}`, { style: "bold" }).expect(200);
+  await api("put", `/theme/${storeID}`, { style: "unknown" }).expect(400);
+  const shop = (await request(app).get("/shop/rami-store").expect(200)).body;
+  expect(shop.style).toBe("bold");
+  expect(shop.menu).toHaveLength(1);
+});
+
+test("the statistics count visitors, orders and the best products", async () => {
+  const admin = await createAdmin("rami");
+  const { product } = await addProduct(admin);
+  const visit = (isNew) => request(app).post("/shop/rami-store/visit").send({ isNew }).expect(204);
+  await Promise.all([visit(true), visit(true), visit(true), visit(true), visit(false)]);
+  const items = [{ productID: product._id, quantity: 2 }];
+  const order = { name: "Awa", phone: "+22507071234", address: "Abidjan", paymentMethod: "cash", items, expectedTotal: 79.8 };
+  await request(app).post("/shop/rami-store/order").send(order).expect(201);
+
+  const { body } = await admin.api("get", `/dashboard/${admin.storeID}?days=30`).expect(200);
+  expect(body.period).toMatchObject({ visitors: 4, views: 5, orders: 1, sales: 79.8, conversion: 0.25 });
+  expect(body.period.days).toHaveLength(30);
+  expect(body.period.days[29]).toMatchObject({ visitors: 4, orders: 1 });
+  expect(body.topProducts).toEqual([{ _id: product._id, name: "Linen shirt", quantity: 2 }]);
+});
+
+test("a staff member created before the rights keeps his work", async () => {
+  const admin = await createAdmin("rami");
+  const { api, id } = await addStaff(admin, []);
+  await api("get", `/order?storeID=${admin.storeID}`).expect(403);
+  await mongoose.connection.collection("users").updateOne({ _id: new mongoose.Types.ObjectId(id) }, { $unset: { rights: "" } });
+  await api("get", `/order?storeID=${admin.storeID}`).expect(200);
 });

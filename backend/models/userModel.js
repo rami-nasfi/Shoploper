@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { RIGHTS } = require("../utils/rights");
 
 //schema
 let userSchema = new mongoose.Schema(
@@ -8,6 +9,8 @@ let userSchema = new mongoose.Schema(
     name: String,
     role: { type: String, enum: ["admin", "staff"] },
     storeID: { type: mongoose.Schema.ObjectId, ref: "store" },
+    // Only for the staff. The default is what every staff member could do before the rights existed.
+    rights: { type: [{ type: String, enum: RIGHTS }], default: ["orders", "customers", "statistics"] },
   },
   { timestamps: true }
 );

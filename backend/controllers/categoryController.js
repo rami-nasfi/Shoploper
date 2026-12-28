@@ -3,13 +3,14 @@ const Product = require("../models/productModel");
 const cloudinary = require("../utils/cloudinary");
 const HttpError = require("../utils/httpError");
 const { getStoreFor } = require("../utils/storeAccess");
+const { MEMBER } = require("../utils/rights");
 const { readListQuery, countPages } = require("../utils/pagination");
 
 // Finds a category and checks that the user can use its store
-const findCategory = async (user, id) => {
+const findCategory = async (user, id, right) => {
   const category = await Category.findById(id);
   if (!category) throw new HttpError(404, "Category not found");
-  await getStoreFor(user, category.storeID);
+  await getStoreFor(user, category.storeID, right);
   return category;
 };
 
@@ -23,7 +24,7 @@ const checkParent = async (parentID, storeID, ownID) => {
 
 // Display the categories of a store
 const getAllCategories = async (req, res) => {
-  const store = await getStoreFor(req.user, req.query.storeID);
+  const store = await getStoreFor(req.user, req.query.storeID, MEMBER);
   const { perPage, skip, search, status } = readListQuery(req.query);
 
   const condition = { storeID: store.id, name: search };
@@ -37,18 +38,18 @@ const getAllCategories = async (req, res) => {
 
 //display all, for the select inputs
 const getAllCat = async (req, res) => {
-  const store = await getStoreFor(req.user, req.params.storeID);
+  const store = await getStoreFor(req.user, req.params.storeID, MEMBER);
   res.send({ categories: await Category.find({ storeID: store.id }).sort({ name: 1 }) });
 };
 
 //display one category
 const getOneCategory = async (req, res) => {
-  res.send(await findCategory(req.user, req.params.id));
+  res.send(await findCategory(req.user, req.params.id, MEMBER));
 };
 
 //Create new Category
 const createCategory = async (req, res) => {
-  const store = await getStoreFor(req.user, req.body.storeID);
+  const store = await getStoreFor(req.user, req.body.storeID, "products");
   const { name, status } = req.body;
   const category = new Category({ name, status, storeID: store.id });
   category.categoryID = await checkParent(req.body.categoryID, store.id);
@@ -60,7 +61,7 @@ const createCategory = async (req, res) => {
 
 //Update category
 const updateCategory = async (req, res) => {
-  const category = await findCategory(req.user, req.params.id);
+  const category = await findCategory(req.user, req.params.id, "products");
   const { name, status } = req.body;
   category.set({ name, status });
   category.categoryID = await checkParent(req.body.categoryID, category.storeID, category.id);
@@ -72,7 +73,7 @@ const updateCategory = async (req, res) => {
 
 //Delete category
 const deleteCategory = async (req, res) => {
-  const category = await findCategory(req.user, req.params.id);
+  const category = await findCategory(req.user, req.params.id, "products");
   if (await Product.exists({ categoryID: category.id })) {
     throw new HttpError(409, "Move or delete the products of this category first");
   }

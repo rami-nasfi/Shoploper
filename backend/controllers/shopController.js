@@ -2,7 +2,10 @@ const Store = require("../models/storeModel");
 const Category = require("../models/categoryModel");
 const Product = require("../models/productModel");
 const Theme = require("../models/themeModel");
+const Visit = require("../models/visitModel");
 const HttpError = require("../utils/httpError");
+const { getCountry } = require("../utils/countries");
+const { toDay } = require("../utils/days");
 const { readListQuery, countPages } = require("../utils/pagination");
 
 // These routes are public: they send only what a visitor needs, and only active items
@@ -21,7 +24,7 @@ const visibleProducts = async (storeID) => {
   return { storeID, status: "Active", categoryID: { $in: categoryIDs } };
 };
 
-//name, menu and categories of the shop
+//name, look, menu, categories and ways to pay of the shop
 const getShop = async (req, res) => {
   const store = await findStore(req.params.name);
   const [theme, categories] = await Promise.all([
@@ -29,7 +32,20 @@ const getShop = async (req, res) => {
     Category.find({ storeID: store.id, status: "Active" }).select(CATEGORY_FIELDS).sort({ name: 1 }),
   ]);
   const menu = (theme?.nav || []).map(({ index, text, link }) => ({ index, text, link }));
-  res.send({ name: store.name, menu, categories });
+  const { dial } = getCountry(store.country);
+  const { enabled, operator, number, holder } = store.mobileMoney;
+  res.send({
+    name: store.name,
+    description: store.description,
+    style: theme?.style || "classic",
+    currency: store.currency,
+    dial,
+    whatsapp: store.whatsapp,
+    cashOnDelivery: store.cashOnDelivery,
+    mobileMoney: enabled ? { operator, number, holder } : null,
+    menu,
+    categories,
+  });
 };
 
 //products of the shop, all or only one category
@@ -56,4 +72,12 @@ const getShopProduct = async (req, res) => {
   res.send(product);
 };
 
-module.exports = { getShop, getShopProducts, getShopProduct };
+//count a visit: a visitor is counted once a day, his browser says if it is the first time
+const addVisit = async (req, res) => {
+  const store = await findStore(req.params.name);
+  const change = { views: 1, visitors: req.body.isNew === true ? 1 : 0 };
+  await Visit.updateOne({ storeID: store.id, day: toDay(new Date()) }, { $inc: change }, { upsert: true });
+  res.sendStatus(204);
+};
+
+module.exports = { findStore, visibleProducts, addVisit, getShop, getShopProducts, getShopProduct };

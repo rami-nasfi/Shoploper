@@ -11,10 +11,10 @@ app.use(cors());
 
 app.get("/health", (req, res) => res.send({ status: "ok" }));
 
-// Signup and login are public, the other user routes check the token themselves
+// Signup, login and invitations are public, the other user routes check the token themselves
 app.use("/user", require("./routers/userRouter"));
 
-// The public shop of each store, anyone can read it
+// The public shop of each store, anyone can read it and order
 app.use("/shop", require("./routers/shopRouter"));
 
 // Everything below needs a valid token
