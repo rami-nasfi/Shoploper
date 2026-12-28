@@ -1,5 +1,5 @@
 // What the owner can allow to each staff member
-const RIGHTS = ["products", "orders", "customers", "statistics", "shop"];
+const RIGHTS = ["orders", "export", "customers", "analytics", "products", "offers", "reviews", "design", "settings"];
 
 // The two other levels a route can ask for
 const MEMBER = "member"; // everybody who works for the store

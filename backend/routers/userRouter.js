@@ -1,7 +1,7 @@
 const express = require("express");
 const asyncHandler = require("../utils/asyncHandler");
 const auth = require("../middlewares/auth");
-const { signupUser, loginUser, getStaff, updateStaff, deleteStaff } = require("../controllers/userController");
+const { signupUser, loginUser, changePassword, getStaff, updateStaff, deleteStaff } = require("../controllers/userController");
 const {
   getInvitations,
   createInvitation,
@@ -19,6 +19,7 @@ router.post("/login", asyncHandler(loginUser));
 router.get("/invitation/:token", asyncHandler(getInvitation));
 router.post("/invitation/:token", asyncHandler(acceptInvitation));
 
+router.put("/password", auth, asyncHandler(changePassword));
 router.get("/store/:storeID", auth, asyncHandler(getStaff));
 router.put("/staff/:id", auth, asyncHandler(updateStaff));
 router.delete("/staff/:id", auth, asyncHandler(deleteStaff));

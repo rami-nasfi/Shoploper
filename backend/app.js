@@ -24,7 +24,10 @@ app.use("/product", auth, require("./routers/productRouter"));
 app.use("/customer", auth, require("./routers/customerRouter"));
 app.use("/order", auth, require("./routers/orderRouter"));
 app.use("/theme", auth, require("./routers/themeRouter"));
-app.use("/dashboard", auth, require("./routers/dashboardRouter"));
+app.use("/offer", auth, require("./routers/offerRouter"));
+app.use("/review", auth, require("./routers/reviewRouter"));
+app.use("/analytics", auth, require("./routers/analyticsRouter"));
+app.use("/admin", auth, require("./routers/adminRouter"));
 
 app.use((req, res) => res.status(404).send({ message: "Route not found" }));
 app.use(errorHandler);

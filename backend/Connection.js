@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const addStoreToProducts = require("./utils/addStoreToProducts");
+const updateOldData = require("./utils/updateOldData");
 
 const RETRY_DELAY = 10000;
 
@@ -9,7 +9,7 @@ async function connectDB() {
   try {
     await mongoose.connect(process.env.MONGODB_URI);
     console.log("Connected to MongoDB");
-    await addStoreToProducts();
+    await updateOldData();
   } catch (error) {
     console.error("Error connecting to MongoDB:", error.message);
     setTimeout(connectDB, RETRY_DELAY);

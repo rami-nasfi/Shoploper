@@ -10,6 +10,9 @@ const errorHandler = (error, req, res, next) => {
   }
   if (error.name === "CastError") return res.status(400).send({ message: `Invalid ${error.path}` });
 
+  // Two requests at the same time saved the same unique value
+  if (error.code === 11000) return res.status(409).send({ message: "This already exists" });
+
   console.error(error);
   res.status(500).send({ message: "Something went wrong, please try again" });
 };

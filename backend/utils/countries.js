@@ -12,6 +12,7 @@ const COUNTRIES = [
   { code: "MA", name: "Morocco", currency: "MAD", decimals: 2, dial: "212", digits: 9, trunk: true, mobileMoney: [] },
   { code: "NG", name: "Nigeria", currency: "NGN", decimals: 2, dial: "234", digits: 10, trunk: true, mobileMoney: ["OPay", "PalmPay"] },
   { code: "SN", name: "Senegal", currency: "XOF", decimals: 0, dial: "221", digits: 9, mobileMoney: ["Orange Money", "Wave"] },
+  { code: "TG", name: "Togo", currency: "XOF", decimals: 0, dial: "228", digits: 8, mobileMoney: ["Mixx by Yas", "Moov Money"] },
   { code: "TN", name: "Tunisia", currency: "TND", decimals: 3, dial: "216", digits: 8, mobileMoney: ["D17", "Flouci"] },
 ];
 

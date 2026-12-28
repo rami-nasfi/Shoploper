@@ -17,6 +17,7 @@ const auth = async (req, res, next) => {
   try {
     const user = await User.findById(decoded.id).select("-password");
     if (!user) return res.status(401).send({ message: "This account no longer exists" });
+    if (user.suspended) return res.status(403).send({ message: "This account is suspended" });
     req.user = user;
     next();
   } catch (error) {

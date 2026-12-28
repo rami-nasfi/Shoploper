@@ -12,31 +12,61 @@ const checkQuantity = (value) => {
   return quantity;
 };
 
-// The client sends only product ids and quantities: names and prices come from
+// The customer must choose one value of each choice, for example ["Red", "L"]
+const hasValidOptions = (product, chosen) =>
+  chosen.length === product.options.length && product.options.every(({ values }, index) => values.includes(chosen[index]));
+
+// The client sends only product ids, choices and quantities: names and prices come from
 // the database, so nobody can change a price from the browser.
-// condition says which products can be used. missing has the ids that were not found.
-const readItems = async (lines, condition) => {
+// condition says which products can be used. missing has the lines that cannot be ordered.
+const readItems = async (lines, condition, { needOptions = true } = {}) => {
   if (!Array.isArray(lines) || lines.length === 0) throw new HttpError(400, "Add at least one product");
   if (lines.length > MAX_LINES) throw new HttpError(400, `An order cannot have more than ${MAX_LINES} products`);
 
-  const wanted = lines.map((line) => ({ id: String(line?.productID), quantity: checkQuantity(line?.quantity) }));
-  const ids = wanted.map(({ id }) => id).filter((id) => mongoose.isValidObjectId(id));
+  const wanted = lines.map((line) => ({
+    productID: String(line?.productID),
+    options: Array.isArray(line?.options) ? line.options.map(String) : [],
+    quantity: checkQuantity(line?.quantity),
+  }));
+  const ids = wanted.map(({ productID }) => productID).filter((id) => mongoose.isValidObjectId(id));
   const products = await Product.find({ $and: [condition, { _id: { $in: ids } }] });
 
   const items = [];
   const missing = [];
-  for (const { id, quantity } of wanted) {
-    const product = products.find((item) => item.id === id);
-    if (product) items.push({ productID: product.id, name: product.name, price: product.price, image: product.images[0], quantity });
-    else missing.push(id);
+  for (const line of wanted) {
+    const product = products.find(({ id }) => id === line.productID);
+    if (!product || (needOptions && !hasValidOptions(product, line.options))) missing.push(line);
+    else items.push({ ...line, name: product.name, price: product.price, image: product.images[0] });
   }
-  return { items, missing };
+
+  // Two lines can be the same product in two colors: the stock is for both
+  const soldOut = products.find(({ id, stock }) => {
+    const quantity = items.filter(({ productID }) => productID === id).reduce((sum, item) => sum + item.quantity, 0);
+    return stock !== null && quantity > stock;
+  });
+  const problem = soldOut && (soldOut.stock ? `Only ${soldOut.stock} left of ${soldOut.name}` : `${soldOut.name} is sold out`);
+  return { items, missing, problem: problem || null };
 };
 
-// Prices are added in the smallest coin to avoid rounding errors like 0.1 + 0.2
-const calculateTotal = (items, decimals) => {
-  const factor = 10 ** decimals;
-  return items.reduce((sum, item) => sum + Math.round(item.price * factor) * item.quantity, 0) / factor;
+// Puts products back in the stock. A stock that is not counted stays null.
+const returnStock = async (items) => {
+  for (const { productID, quantity } of items) {
+    await Product.updateOne({ _id: productID, stock: { $ne: null } }, { $inc: { stock: quantity } });
+  }
 };
 
-module.exports = { readItems, calculateTotal };
+// The condition and the change are one operation in MongoDB, so two customers
+// at the same time cannot both take the last piece
+const takeStock = async (items) => {
+  const taken = [];
+  for (const item of items) {
+    const { matchedCount } = await Product.updateOne({ _id: item.productID, stock: { $gte: item.quantity } }, { $inc: { stock: -item.quantity } });
+    if (matchedCount) taken.push(item);
+    else if (!(await Product.exists({ _id: item.productID, stock: null }))) {
+      await returnStock(taken);
+      throw new HttpError(409, `${item.name} was just sold out, please check your cart`);
+    }
+  }
+};
+
+module.exports = { readItems, takeStock, returnStock };
