@@ -1,16 +1,12 @@
 import React from "react";
-function CategoryCard() {
+
+function CategoryCard({ category }) {
   return (
-    <div className="ms-0 me-2">
-      <div className="card ">
+    <div className="col ps-0">
+      <div className="card h-100">
         <div className="card-body d-flex flex-column justify-content-center align-items-center">
-          <img
-            src="https://i.etsystatic.com/31406570/r/il/c33ff5/5422370236/il_fullxfull.5422370236_1fu1.jpg"
-            alt=""
-            className="mx-auto"
-            style={{ width: "140px" }}
-          />
-          <h6 class="card-subtitle mt-2 text-body-secondary ">Category name</h6>
+          {category.image && <img src={category.image} alt="" className="theme-category-img" />}
+          <h6 className="card-subtitle mt-2 text-body-secondary">{category.name}</h6>
         </div>
       </div>
     </div>

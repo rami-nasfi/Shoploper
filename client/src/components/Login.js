@@ -1,7 +1,6 @@
 import React, { useContext, useEffect, useState } from "react";
-import axios from "axios";
-import { jwtDecode } from "jwt-decode";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import api, { getErrorMessage } from "../utils/api";
 import { useAuth } from "../contexts/RoleContext";
 import { useStoreID } from "../App";
 
@@ -12,9 +11,6 @@ function Login() {
   const [errors, setErrors] = useState({});
   const navigate = useNavigate();
   const auth = useAuth();
-
-  let token, id, name, role;
-  let decoded;
 
   const validate = () => {
     const errors = {};
@@ -40,47 +36,36 @@ function Login() {
     }
     setErrors({});
 
-    const data = { email, password };
     try {
-      const res = await axios.post(`${process.env.REACT_APP_BACKEND_API}/user/login/`, data);
-      token = res.data.token;
-      id = res.data.id;
-      name = res.data.name;
-      role = res.data.role;
-      if (res.data.store.length > 0) {
-        let storeID = res.data.store[0]._id;
-        localStorage.setItem("storeID", storeID);
-        setStoreID(storeID);
-      }
-
+      const { data } = await api.post("/user/login", { email, password });
+      const { token, id, name, role, store } = data;
       localStorage.setItem("token", token);
       localStorage.setItem("id", id);
       localStorage.setItem("name", name);
       localStorage.setItem("role", role);
+      if (store.length > 0) {
+        localStorage.setItem("storeID", store[0]._id);
+        setStoreID(store[0]._id);
+      }
       auth.setRole(role);
-      decoded = jwtDecode(token);
       navigate("/");
     } catch (error) {
-      console.error("Error logging in:", error);
-      setErrors({ login: "Invalid email or password" });
+      setErrors({ login: getErrorMessage(error) });
     }
   }
 
   const handleSignup = () => {
     navigate("/signup");
   };
-  const handleReset = () => {
-    navigate("/password-reset");
-  };
   useEffect(() => {
     localStorage.getItem("token") && navigate("/");
-  }, []);
+  }, [navigate]);
 
   return (
     <div className="container d-flex justify-content-center align-items-center vh-100">
       <div className="row bg-light m-3 p-2 rounded-3 p-5 shadow">
         <div className="col-md-6 p-0 d-flex justify-content-center align-items-center">
-          <img className="img-fluid rounded-3" src="./images/signin.png" alt="Sign In" />
+          <img className="img-fluid rounded-3" src="/images/signin.png" alt="Sign In" />
         </div>
         <div className="col-md-6 d-flex justify-content-center align-items-center">
           <form onSubmit={login} className="d-flex gap-3 flex-column w-100">
@@ -88,29 +73,15 @@ function Login() {
               <label htmlFor="email" className="mb-1">
                 Email
               </label>
-              <input type="email" className="form-control" name="email" onChange={(e) => setEmail(e.target.value)} />
+              <input type="email" id="email" className="form-control" name="email" onChange={(e) => setEmail(e.target.value)} />
               {errors.email && <small className="text-danger">{errors.email}</small>}
             </div>
             <div className="d-flex flex-column">
               <label htmlFor="password" className="mb-1">
                 Password
               </label>
-              <input type="password" className="form-control" name="password" onChange={(e) => setPassword(e.target.value)} />
+              <input type="password" id="password" className="form-control" name="password" onChange={(e) => setPassword(e.target.value)} />
               {errors.password && <small className="text-danger">{errors.password}</small>}
-            </div>
-
-            <div className="d-flex justify-content-between fs-6">
-              <div>
-                <input type="checkbox" className="form-check-input" />
-                <label htmlFor="rememberMe" className="ms-2">
-                  Remember me
-                </label>
-              </div>
-              <div>
-                <Link to={"/password-reset"} className="text-decoration-none">
-                  Forget password
-                </Link>
-              </div>
             </div>
 
             {errors.login && <div className="text-danger">{errors.login}</div>}

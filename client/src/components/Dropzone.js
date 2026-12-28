@@ -25,7 +25,7 @@ function Dropzone({ className, onFilesChange, existingImages }) {
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: "image/*",
+    accept: { "image/*": [] },
   });
 
   const removeFile = (file) => {
@@ -43,8 +43,10 @@ function Dropzone({ className, onFilesChange, existingImages }) {
           <li key={index} className="position-relative">
             <img src={file.preview ? file.preview : file} alt={file.name} className="imgDragzone rounded border" />
             <h3>
-              <a
-                href="#"
+              <button
+                type="button"
+                className="btn p-0 border-0"
+                aria-label="Remove image"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -54,7 +56,7 @@ function Dropzone({ className, onFilesChange, existingImages }) {
                 <span className="position-absolute top-0 start-100 translate-middle">
                   <FaCircleXmark className="text-danger rounded-circle bg-white" />
                 </span>
-              </a>
+              </button>
             </h3>
           </li>
         ))}

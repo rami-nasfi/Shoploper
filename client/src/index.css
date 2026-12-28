@@ -11,3 +11,14 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
+
+/* Images of the shop preview */
+.theme-card-img {
+  height: 180px;
+  object-fit: cover;
+}
+.theme-category-img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+}

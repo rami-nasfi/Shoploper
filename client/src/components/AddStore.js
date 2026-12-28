@@ -1,19 +1,19 @@
 import React, { useContext, useState } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { useStoreID } from "../App";
+import api, { getErrorMessage } from "../utils/api";
 
 function AddStore() {
   const navigate = useNavigate();
-  const [errorMsg, setErrorMsg] = useState("");
+  const [storeName, setStoreName] = useState("");
   const [errors, setErrors] = useState({});
   const { setStoreID } = useContext(useStoreID);
 
   const validate = () => {
     const errors = {};
-    if (!errorMsg) {
+    if (!storeName) {
       errors.errorMsg = "Store name is required";
-    } else if (!/^(?!-)(?!.*--)[A-Za-z0-9-]{1,63}(?<!-)$/.test(errorMsg)) {
+    } else if (!/^(?!-)(?!.*--)[A-Za-z0-9-]{1,63}(?<!-)$/.test(storeName)) {
       errors.errorMsg = "Store name is invalid";
     }
     return errors;
@@ -29,18 +29,13 @@ function AddStore() {
     setErrors({});
 
     try {
-      let res = await axios.post(`${process.env.REACT_APP_BACKEND_API}/store/create`, { name: errorMsg, userID: localStorage.getItem("id") });
-      let storeID = res.data[res.data.length - 1]._id;
-      setStoreID(storeID);
-      localStorage.setItem("storeID", storeID);
-      handleClick();
+      const { data } = await api.post("/store/create", { name: storeName });
+      localStorage.setItem("storeID", data._id);
+      setStoreID(data._id);
+      navigate("/");
     } catch (error) {
-      setErrors({ errorMsg: error.response.data.errorMsg });
+      setErrors({ errorMsg: getErrorMessage(error) });
     }
-  };
-
-  const handleClick = () => {
-    navigate("/");
   };
 
   return (
@@ -49,23 +44,22 @@ function AddStore() {
         <div className="row d-flex justify-content-center ">
           <div className="col-md-6">
             <div className="d-flex flex-column mb-3">
-              <label htmlFor="" className="form-label">
+              <label htmlFor="storeName" className="form-label">
                 Store Name
               </label>
-              <div class="input-group ">
+              <div className="input-group ">
                 <input
                   type="text"
-                  class="form-control"
-                  aria-label="Recipient's username"
+                  className="form-control"
                   aria-describedby="basic-addon2"
-                  id="errorMsg"
+                  id="storeName"
                   placeholder="Please write your store name"
                   onChange={(e) => {
                     setErrors({});
-                    setErrorMsg(e.target.value);
+                    setStoreName(e.target.value);
                   }}
                 />
-                <span class="input-group-text" id="basic-addon2">
+                <span className="input-group-text" id="basic-addon2">
                   .shoploper.com
                 </span>
               </div>

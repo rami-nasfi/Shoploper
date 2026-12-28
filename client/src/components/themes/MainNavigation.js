@@ -1,44 +1,37 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useState } from "react";
 import { Reorder } from "framer-motion";
 import Modal from "./Modal";
 import { useTheme } from "../../contexts/ThemeContext";
-import axios from "axios";
+import { toast } from "react-toastify";
+import { useStoreID } from "../../App";
+import api, { getErrorMessage } from "../../utils/api";
 
 function MainNavigation() {
   const [edit, setEdit] = useState(false);
   const [x, setX] = useState({});
   const theme = useTheme();
 
-  const [items, setItems] = useState([]);
+  const { storeID } = useContext(useStoreID);
+  const items = theme.theme.nav || [];
 
   const handleAddItem = (text, link, index) => {
     if (index) {
-      setItems(items.map((item) => (item.index === index ? { ...item, text, link } : item)));
+      saveMenu(items.map((item) => (item.index === index ? { ...item, text, link } : item)));
     } else {
-      const newIndex = items.length ? items[items.length - 1].index + 1 : 1;
-      setItems([...items, { index: newIndex, text, link }]);
+      const newIndex = Math.max(0, ...items.map((item) => item.index)) + 1;
+      saveMenu([...items, { index: newIndex, text, link }]);
     }
     setX({});
   };
 
-  const modal = useMemo(() => {
-    return <Modal itemEdit={x} handleAddItem={handleAddItem} setX={setX} />;
-  }, [x]);
-
-  useEffect(() => {}, [x]);
-  useEffect(() => {
-    if (theme.theme) setItems(theme.theme.nav || []);
-  }, [theme]);
-
-  const handleReorder = async (newItems) => {
-    setItems(newItems);
-    theme.setTheme((prevTheme) => ({
-      ...prevTheme,
-      nav: newItems,
-    }));
+  // Show the new menu at once, then save it
+  const saveMenu = async (nav) => {
+    theme.setTheme((prevTheme) => ({ ...prevTheme, nav }));
     try {
-      const res = await axios.post(`${process.env.REACT_APP_BACKEND_API}/theme/update/${theme.theme._id}`, { nav: newItems });
-    } catch (error) {}
+      await api.put(`/theme/${storeID}`, { nav });
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
   };
   return (
     <div>
@@ -48,9 +41,9 @@ function MainNavigation() {
         onMouseLeave={() => setEdit(false)}
       >
         <div className="container-fluid position-relative">
-          <a className="navbar-brand" href="#">
-            Navbar
-          </a>
+          <span className="navbar-brand">
+            Menu
+          </span>
           <button
             className="navbar-toggler"
             type="button"
@@ -63,7 +56,7 @@ function MainNavigation() {
             <span className="navbar-toggler-icon"></span>
           </button>
           <div className="collapse navbar-collapse" id="navbarNav">
-            <Reorder.Group axis="x" values={items} onReorder={handleReorder} className="navbar-nav">
+            <Reorder.Group axis="x" values={items} onReorder={saveMenu} className="navbar-nav">
               {items.map((item) => (
                 <Reorder.Item key={item.index} value={item} className="nav-item">
                   <span
@@ -82,15 +75,15 @@ function MainNavigation() {
               ))}
               {edit && (
                 <li className="nav-item">
-                  <a className="nav-link btn" data-bs-toggle="modal" data-bs-target="#exampleModal" onClick={() => setX({})}>
+                  <button type="button" className="nav-link btn" data-bs-toggle="modal" data-bs-target="#exampleModal" onClick={() => setX({})}>
                     + Add item
-                  </a>
+                  </button>
                 </li>
               )}
             </Reorder.Group>
           </div>
         </div>
-        {modal}
+        <Modal itemEdit={x} handleAddItem={handleAddItem} setX={setX} />
       </nav>
     </div>
   );

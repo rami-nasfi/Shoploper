@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "../styles/Sidebar.css";
-import axios from "axios";
-import { FaUser, FaUserGroup, FaFileInvoiceDollar, FaFolderOpen, FaTag, FaChartPie, FaShop, FaBars } from "react-icons/fa6";
+import { FaUser, FaUserGroup, FaFileInvoiceDollar, FaFolderOpen, FaTag, FaChartPie, FaShop } from "react-icons/fa6";
 import { useStoreID } from "../App";
 import bootstrapBundleMin from "bootstrap/dist/js/bootstrap.bundle.min";
 import { useAuth } from "../contexts/RoleContext";
+import api, { getErrorMessage } from "../utils/api";
+import { toast } from "react-toastify";
 
 function Sidebar() {
   const [activeLink, setActiveLink] = useState("Home");
@@ -25,37 +26,6 @@ function Sidebar() {
       bsOffcanvas.hide();
     }
   };
-  async function userStore() {
-    const userID = localStorage.getItem("id");
-
-    try {
-      // Get user details to check the role
-      let userRes = await axios.get(`${process.env.REACT_APP_BACKEND_API}/user/${userID}`);
-      const userRole = userRes.data.role; // Assuming the user data has a role field
-      let storeRes;
-      if (userRole !== "staff") {
-        storeRes = await axios.get(`${process.env.REACT_APP_BACKEND_API}/store/user/${userID}`);
-        setStores(storeRes.data);
-      } else {
-        let storeID = userRes.data.storeID;
-        storeRes = await axios.get(`${process.env.REACT_APP_BACKEND_API}/store/staff/${storeID}`);
-        setStores([storeRes.data]);
-      }
-
-      if (!localStorage.getItem("storeID")) {
-        setStoreID(stores[0]._id);
-        localStorage.setItem("storeID", stores[0]._id);
-      } else {
-        setStoreID(localStorage.getItem("storeID"));
-      }
-    } catch (error) {
-      console.error("Error fetching store data:", error);
-    }
-  }
-
-  useEffect(() => {
-    auth.setRole(localStorage.getItem("role"));
-  }, []);
 
   const handleChange = (e) => {
     setStoreID(e.target.value);
@@ -68,9 +38,10 @@ function Sidebar() {
     navigate("/login");
   };
   useEffect(() => {
-    if (storeID) {
-      userStore();
-    }
+    api
+      .get("/store")
+      .then(({ data }) => setStores(data))
+      .catch((error) => toast.error(getErrorMessage(error)));
   }, [storeID]);
 
   return (
@@ -90,7 +61,7 @@ function Sidebar() {
             <ul className="nav nav-pills flex-column  w-100">
               <li className="nav-item mb-3">
                 <div>
-                  <img src="./logo.png" alt="" style={{ width: "100%" }} />
+                  <img src="/logo.png" alt="Shoploper" style={{ width: "100%" }} />
                 </div>
               </li>
               <li className="nav-item mb-3">
@@ -178,31 +149,13 @@ function Sidebar() {
                       </Link>
                     </li>
                     <li className="nav-item">
-                      <Link to="/pages" className={`nav-link ${activeLink === "Pages" ? "active" : ""}`} onClick={() => handleSetActiveLink("Pages")}>
-                        Pages
-                      </Link>
-                    </li>
-                    <li className="nav-item">
-                      <Link
-                        to="/navigation"
-                        className={`nav-link ${activeLink === "Navigation" ? "active" : ""}`}
-                        onClick={() => handleSetActiveLink("Navigation")}
-                      >
-                        Navigation
-                      </Link>
-                    </li>
-                    <li className="nav-item">
-                      <Link
-                        to="/domaine"
-                        className={`nav-link ${activeLink === "Domaine" ? "active" : ""}`}
-                        onClick={() => handleSetActiveLink("Domaine")}
-                      >
-                        Domaine
-                      </Link>
-                    </li>
-                    <li className="nav-item">
                       <Link to="/team" className={`nav-link ${activeLink === "Team" ? "active" : ""}`} onClick={() => handleSetActiveLink("Team")}>
                         Team
+                      </Link>
+                    </li>
+                    <li className="nav-item">
+                      <Link to="/add-store" className="nav-link" onClick={() => handleSetActiveLink("")}>
+                        New store
                       </Link>
                     </li>
                   </div>

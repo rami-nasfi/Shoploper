@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useContext } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import axios from "axios";
+import api, { getErrorMessage } from "../utils/api";
 import { toast } from "react-toastify";
-import Dropzone from "./Dropzone";
 import { useStoreID } from "../App";
 import { FaPen } from "react-icons/fa6";
 
@@ -21,19 +20,14 @@ function AddEditCategory() {
     const fetchCategory = async () => {
       if (id) {
         try {
-          const res = await axios.get(`${process.env.REACT_APP_BACKEND_API}/category/${id}`, {
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            },
-          });
+          const res = await api.get(`/category/${id}`);
           const category = res.data;
           setCategoryName(category.name);
           setCategoryStatus(category.status);
-          setCategoryCategory(category.categoryID);
+          setCategoryCategory(category.categoryID || "");
           setCategoryImage(category.image);
         } catch (error) {
-          console.error("Error fetching category:", error);
+          toast.error(getErrorMessage(error));
         }
       }
     };
@@ -47,25 +41,17 @@ function AddEditCategory() {
       const formData = new FormData();
       formData.append("name", categoryName);
       formData.append("status", categoryStatus);
-      formData.append("image", categoryImage);
+      if (categoryImage instanceof File) formData.append("image", categoryImage);
       categoryCategory && formData.append("categoryID", categoryCategory);
       formData.append("storeID", storeID);
 
       if (id) {
-        await axios.put(`${process.env.REACT_APP_BACKEND_API}/category/${id}`, formData, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        });
+        await api.put(`/category/${id}`, formData);
         toast.success("Category updated successfully!", {
           autoClose: 3000,
         });
       } else {
-        await axios.post(`${process.env.REACT_APP_BACKEND_API}/category/create`, formData, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        });
+        await api.post(`/category/create`, formData);
         toast.success("Category created successfully!", {
           autoClose: 3000,
         });
@@ -73,21 +59,17 @@ function AddEditCategory() {
 
       navigate("/category");
     } catch (error) {
-      console.error("Error adding/updating category:", error);
+      toast.error(getErrorMessage(error));
     }
   };
 
   useEffect(() => {
     const handleCategory = async () => {
       try {
-        let res = await axios.get(`${process.env.REACT_APP_BACKEND_API}/category/select/${storeID}`, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        });
+        let res = await api.get(`/category/select/${storeID}`);
         setCategoryCat(res.data.categories);
       } catch (error) {
-        console.error("Error fetching categories:", error);
+        toast.error(getErrorMessage(error));
       }
     };
     if (storeID) {
@@ -108,7 +90,7 @@ function AddEditCategory() {
   return (
     <div className="container">
       <div className="mb-5">
-        <h2>Add New Category</h2>
+        <h2>{id ? "Edit Category" : "Add New Category"}</h2>
       </div>
       <div className=" d-flex justify-content-center align-items-center shadow rounded p-2 ">
         <form onSubmit={handleSubmit} className="container mt-3">
@@ -134,6 +116,7 @@ function AddEditCategory() {
                   type="text"
                   className="form-control"
                   id="categoryName"
+                  required
                   value={categoryName}
                   onChange={(e) => setCategoryName(e.target.value)}
                 />
@@ -142,20 +125,19 @@ function AddEditCategory() {
             <div className="col-md-6">
               <div className="d-flex flex-column mb-3">
                 <label htmlFor="categoryCategory" className="form-label">
-                  Category
+                  Parent category
                 </label>
                 <select className="form-select" id="categoryCategory" value={categoryCategory} onChange={(e) => setCategoryCategory(e.target.value)}>
                   {categoryCat && categoryCat.length > 0 ? (
                     <>
-                      <option value="0">Select a category</option>
-                      {categoryCat.map((category) => {
-                        if (id !== category._id)
-                          return (
-                            <option key={category._id} value={category._id}>
-                              {category.name}
-                            </option>
-                          );
-                      })}
+                      <option value="">No parent category</option>
+                      {categoryCat
+                        .filter((category) => category._id !== id)
+                        .map((category) => (
+                          <option key={category._id} value={category._id}>
+                            {category.name}
+                          </option>
+                        ))}
                     </>
                   ) : (
                     <option value="">No categories available</option>
@@ -172,9 +154,10 @@ function AddEditCategory() {
                   className="form-select"
                   aria-label="Default select example"
                   value={categoryStatus}
+                  required
                   onChange={(e) => setCategoryStatus(e.target.value)}
                 >
-                  <option value="0">Status</option>
+                  <option value="">Status</option>
                   <option value="Active">Active</option>
                   <option value="Inactive">Inactive</option>
                 </select>

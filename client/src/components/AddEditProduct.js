@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import axios from "axios";
+import api, { getErrorMessage } from "../utils/api";
 import { toast } from "react-toastify";
 import Dropzone from "./Dropzone";
 import { useStoreID } from "../App";
@@ -20,11 +20,7 @@ function AddEditProduct() {
     const fetchProduct = async () => {
       if (id) {
         try {
-          const res = await axios.get(`${process.env.REACT_APP_BACKEND_API}/product/${id}`, {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            },
-          });
+          const res = await api.get(`/product/${id}`);
           const product = res.data;
           setProductName(product.name);
           setProductStatus(product.status);
@@ -32,7 +28,7 @@ function AddEditProduct() {
           setProductPrice(product.price);
           setProductImages(product.images || []);
         } catch (error) {
-          console.error("Error fetching product:", error);
+          toast.error(getErrorMessage(error));
         }
       }
     };
@@ -53,22 +49,12 @@ function AddEditProduct() {
         formData.append(`images`, image);
       });
       if (id) {
-        let res = await axios.put(`${process.env.REACT_APP_BACKEND_API}/product/${id}`, formData, {
-          headers: {
-            // "Content-Type": "multipart/form-data",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        });
+        let res = await api.put(`/product/${id}`, formData);
         toast.success(res.data.message, {
           autoClose: 3000,
         });
       } else {
-        let res = await axios.post(`${process.env.REACT_APP_BACKEND_API}/product/create`, formData, {
-          headers: {
-            "Content-Type": "multipart/form-data",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        });
+        let res = await api.post(`/product/create`, formData);
         toast.success(res.data.message, {
           autoClose: 3000,
         });
@@ -76,21 +62,17 @@ function AddEditProduct() {
 
       navigate("/product");
     } catch (error) {
-      console.error("Error adding/updating product:", error);
+      toast.error(getErrorMessage(error));
     }
   };
 
   useEffect(() => {
     const handleCategory = async () => {
       try {
-        let res = await axios.get(`${process.env.REACT_APP_BACKEND_API}/category/select/${storeID}`, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        });
+        let res = await api.get(`/category/select/${storeID}`);
         setProductCat(res.data.categories);
       } catch (error) {
-        console.error("Error fetching categories:", error);
+        toast.error(getErrorMessage(error));
       }
     };
     if (storeID) {
@@ -105,7 +87,7 @@ function AddEditProduct() {
   return (
     <div className="container">
       <div className="mb-5">
-        <h2>Add New Product</h2>
+        <h2>{id ? "Edit Product" : "Add New Product"}</h2>
       </div>
       <div className=" d-flex justify-content-center align-items-center shadow rounded p-2 ">
         <form onSubmit={handleSubmit} className="container mt-3">
@@ -115,7 +97,14 @@ function AddEditProduct() {
                 <label htmlFor="productName" className="form-label">
                   Product Name
                 </label>
-                <input type="text" className="form-control" id="productName" value={productName} onChange={(e) => setProductName(e.target.value)} />
+                <input
+                  type="text"
+                  className="form-control"
+                  id="productName"
+                  required
+                  value={productName}
+                  onChange={(e) => setProductName(e.target.value)}
+                />
               </div>
             </div>
             <div className="col-md-6">
@@ -123,10 +112,16 @@ function AddEditProduct() {
                 <label htmlFor="productCategory" className="form-label">
                   Category
                 </label>
-                <select className="form-select" id="productCategory" value={productCategory} onChange={(e) => setProductCategory(e.target.value)}>
+                <select
+                  className="form-select"
+                  id="productCategory"
+                  required
+                  value={productCategory}
+                  onChange={(e) => setProductCategory(e.target.value)}
+                >
                   {productCat && productCat.length > 0 ? (
                     <>
-                      <option value="0">Select a category</option>
+                      <option value="">Select a category</option>
                       {productCat.map((category) => (
                         <option key={category._id} value={category._id}>
                           {category.name}
@@ -145,7 +140,10 @@ function AddEditProduct() {
                   Price
                 </label>
                 <input
-                  type="text"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
                   className="form-control"
                   id="productPrice"
                   value={productPrice}
@@ -162,9 +160,10 @@ function AddEditProduct() {
                   className="form-select"
                   aria-label="Default select example"
                   value={productStatus}
+                  required
                   onChange={(e) => setProductStatus(e.target.value)}
                 >
-                  <option value="0">Status</option>
+                  <option value="">Status</option>
                   <option value="Active">Active</option>
                   <option value="Inactive">Inactive</option>
                 </select>

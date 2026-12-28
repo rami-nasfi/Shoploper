@@ -1,13 +1,12 @@
-import React, { useContext, useEffect, useState } from "react";
-import axios from "axios";
+import React, { useState } from "react";
+import { toast } from "react-toastify";
 
 import { FaRegTrashCan } from "react-icons/fa6";
-import { useStoreID } from "../App";
 import Modal from "./Modal";
+import api, { getErrorMessage } from "../utils/api";
 
 function Team({ fetchTeams, teams }) {
   const [deleteItemId, setDeleteItemId] = useState(null);
-  const { storeID } = useContext(useStoreID);
 
   const dataModal = {
     msgModal: "Are you sure you want to delete this from the team?",
@@ -17,18 +16,13 @@ function Team({ fetchTeams, teams }) {
   };
   const handleDelete = async (id) => {
     try {
-      const res = await axios.delete(`${process.env.REACT_APP_BACKEND_API}/user/${id}`);
+      await api.delete(`/user/staff/${id}`);
       fetchTeams();
     } catch (error) {
-      console.error("Error fetching products:", error);
+      toast.error(getErrorMessage(error));
     }
   };
 
-  useEffect(() => {
-    if (storeID) {
-      fetchTeams();
-    }
-  }, [storeID]);
   return (
     <div className=" ">
       <div className="border rounded p-2 ">
@@ -47,7 +41,7 @@ function Team({ fetchTeams, teams }) {
               {teams.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="text-center">
-                    There are no products available.
+                    There are no staff members yet.
                   </td>
                 </tr>
               ) : (
@@ -58,15 +52,16 @@ function Team({ fetchTeams, teams }) {
                     <td className="align-middle">{team.role}</td>
                     <td className="align-middle text-center">
                       <div className="d-flex justify-content-evenly">
-                        <a
-                          href=""
-                          className="d-flex align-items-center"
+                        <button
+                          type="button"
+                          aria-label="Remove staff member"
+                          className="btn border-0"
                           data-bs-toggle="modal"
                           data-bs-target="#exampleModal"
                           onClick={() => setDeleteItemId(team._id)}
                         >
                           <FaRegTrashCan className="" />
-                        </a>
+                        </button>
                       </div>
                     </td>
                   </tr>

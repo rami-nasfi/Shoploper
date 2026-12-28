@@ -19,10 +19,11 @@ function MainNavigation() {
           <div className="position-relative">
             <div className=" navbar-collapse" id="fixedNav">
               <ul className="navbar-nav">
-                <li className="nav-item rounded-5 bg-success-subtle ">
-                  <a className="nav-link btn p-1">
-                    <img src="https://avatars.githubusercontent.com/u/115596797?v=4" alt="" srcset="" width={"50px"} className="rounded-5 " />
-                  </a>
+                <li
+                  className="nav-item rounded-circle bg-success-subtle d-flex align-items-center justify-content-center fw-bold"
+                  style={{ width: "48px", height: "48px" }}
+                >
+                  {(localStorage.getItem("name") || "?").charAt(0).toUpperCase()}
                 </li>
               </ul>
             </div>
