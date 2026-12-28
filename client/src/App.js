@@ -20,12 +20,16 @@ import ProtectedRoutes from "./utils/ProtectedRoutes";
 import InitialRoute from "./utils/InitialRoute";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import AddTeam from "./components/AddTeam";
+import TeamPage from "./components/TeamPage";
+import Settings from "./components/Settings";
+import Invitation from "./components/Invitation";
 import AddEditCustomer from "./components/AddEditCustomer";
 import Shop from "./components/shop/Shop";
 import AddOrder from "./components/AddOrder";
 import AddEditCategory from "./components/AddEditCategory";
 import RoleRoutes from "./utils/RoleRoutes";
+import RightRoutes from "./utils/RightRoutes";
+import { StoreProvider } from "./contexts/StoreContext";
 import { AuthProvider } from "./contexts/RoleContext";
 import Themes from "./components/Themes";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -47,18 +51,24 @@ function AdminApp() {
               <Route element={<InitialRoute />}>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/product" element={<Product />} />
-                <Route path="/order" element={<Order />} />
                 <Route path="/category" element={<Category />} />
-                <Route path="/add-order" element={<AddOrder />} />
-                <Route path="/customer" element={<Customer />} />
-                <Route path="/add-customer" element={<AddEditCustomer />} />
-                <Route path="/edit-customer/:id" element={<AddEditCustomer />} />
-                <Route element={<RoleRoutes />}>
+                <Route element={<RightRoutes right="orders" />}>
+                  <Route path="/order" element={<Order />} />
+                  <Route path="/add-order" element={<AddOrder />} />
+                </Route>
+                <Route element={<RightRoutes right="customers" />}>
+                  <Route path="/customer" element={<Customer />} />
+                  <Route path="/add-customer" element={<AddEditCustomer />} />
+                  <Route path="/edit-customer/:id" element={<AddEditCustomer />} />
+                </Route>
+                <Route element={<RightRoutes right="products" />}>
                   <Route path="/add-product" element={<AddEditProduct />} />
                   <Route path="/edit-product/:id" element={<AddEditProduct />} />
                   <Route path="/add-category" element={<AddEditCategory />} />
                   <Route path="/edit-category/:id" element={<AddEditCategory />} />
-                  <Route path="/team" element={<AddTeam />} />
+                </Route>
+                <Route element={<RightRoutes right="shop" />}>
+                  <Route path="/settings" element={<Settings />} />
                   <Route
                     path="/themes"
                     element={
@@ -67,6 +77,9 @@ function AdminApp() {
                       </ThemeProvider>
                     }
                   />
+                </Route>
+                <Route element={<RightRoutes right="owner" />}>
+                  <Route path="/team" element={<TeamPage />} />
                 </Route>
               </Route>
               <Route element={<RoleRoutes />}>
@@ -93,7 +106,15 @@ function App() {
           <ToastContainer />
           <Routes>
             <Route path="/store/:name/*" element={<Shop />} />
-            <Route path="*" element={<AdminApp />} />
+            <Route path="/invitation/:token" element={<Invitation />} />
+            <Route
+              path="*"
+              element={
+                <StoreProvider>
+                  <AdminApp />
+                </StoreProvider>
+              }
+            />
           </Routes>
         </Router>
       </AuthProvider>

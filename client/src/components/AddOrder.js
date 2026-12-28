@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FaRegTrashCan } from "react-icons/fa6";
 import { useStoreID } from "../App";
+import { useStore } from "../contexts/StoreContext";
 import api, { getErrorMessage } from "../utils/api";
 import { formatPrice } from "../utils/format";
 
@@ -11,6 +12,7 @@ const emptyLine = { productID: "", quantity: 1 };
 function AddOrder() {
   const navigate = useNavigate();
   const { storeID } = useContext(useStoreID);
+  const { currency } = useStore();
   const [customers, setCustomers] = useState(null);
   const [products, setProducts] = useState(null);
   const [customerID, setCustomerID] = useState("");
@@ -70,9 +72,9 @@ function AddOrder() {
           </label>
           <select id="customer" className="form-select" value={customerID} onChange={(e) => setCustomerID(e.target.value)} required>
             <option value="">Select a customer</option>
-            {customers.map(({ _id, name, email }) => (
+            {customers.map(({ _id, name, email, phone }) => (
               <option key={_id} value={_id}>
-                {name} ({email})
+                {name} ({email || phone})
               </option>
             ))}
           </select>
@@ -91,7 +93,7 @@ function AddOrder() {
                 <option value="">Select a product</option>
                 {products.map(({ _id, name, price }) => (
                   <option key={_id} value={_id}>
-                    {name} - {formatPrice(price)}
+                    {name} - {formatPrice(price, currency)}
                   </option>
                 ))}
               </select>
@@ -126,7 +128,7 @@ function AddOrder() {
         </button>
 
         <div className="d-flex justify-content-between align-items-center border-top pt-3 mt-3">
-          <h5 className="mb-0">Total: {formatPrice(total)}</h5>
+          <h5 className="mb-0">Total: {formatPrice(total, currency)}</h5>
           <button type="submit" className="btn btn-primary">
             Create order
           </button>

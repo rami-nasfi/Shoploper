@@ -14,7 +14,7 @@ function AddEditCustomer() {
     if (!id) return;
     api
       .get(`/customer/${id}`)
-      .then(({ data }) => setCustomer({ name: data.name, email: data.email, phone: data.phone || "" }))
+      .then(({ data }) => setCustomer({ name: data.name, email: data.email || "", phone: data.phone || "" }))
       .catch((error) => toast.error(getErrorMessage(error)));
   }, [id]);
 
@@ -47,13 +47,13 @@ function AddEditCustomer() {
             <label htmlFor="email" className="form-label">
               Email
             </label>
-            <input type="email" className="form-control" id="email" name="email" value={customer.email} onChange={handleChange} required />
+            <input type="email" className="form-control" id="email" name="email" value={customer.email} onChange={handleChange} required={!customer.phone} />
           </div>
           <div className="col-md-6">
             <label htmlFor="phone" className="form-label">
               Phone
             </label>
-            <input type="tel" className="form-control" id="phone" name="phone" value={customer.phone} onChange={handleChange} />
+            <input type="tel" className="form-control" id="phone" name="phone" value={customer.phone} onChange={handleChange} required={!customer.email} />
           </div>
         </div>
         <button type="submit" className="btn btn-primary">

@@ -1,7 +1,7 @@
 import React from "react";
 import ListPage from "./ListPage";
 import useList from "../hooks/useList";
-import { useAuth } from "../contexts/RoleContext";
+import { useStore } from "../contexts/StoreContext";
 
 const columns = [
   {
@@ -16,7 +16,8 @@ const columns = [
 
 function Category() {
   const list = useList("category", "categories");
-  const isAdmin = useAuth().role === "admin";
+  const { can } = useStore();
+  const canEdit = can("products");
 
   return (
     <ListPage
@@ -25,9 +26,9 @@ function Category() {
       list={list}
       columns={columns}
       statusOptions={["Active", "Inactive"]}
-      addLink={isAdmin && "/add-category"}
-      editLink={isAdmin && (({ _id }) => `/edit-category/${_id}`)}
-      canDelete={isAdmin}
+      addLink={canEdit && "/add-category"}
+      editLink={canEdit && (({ _id }) => `/edit-category/${_id}`)}
+      canDelete={canEdit}
     />
   );
 }

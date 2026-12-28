@@ -27,3 +27,25 @@ code {
   height: 64px;
   object-fit: cover;
 }
+
+/* Bars of the dashboard */
+.day-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 120px;
+}
+.day-chart-column {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+.day-chart-column:hover {
+  background-color: #f1f3f2;
+}
+.day-chart-bar {
+  width: 100%;
+  background-color: #0aad0a;
+  border-radius: 3px 3px 0 0;
+}

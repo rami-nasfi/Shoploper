@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useStoreID } from "../App";
 import api, { getErrorMessage } from "../utils/api";
@@ -7,7 +7,17 @@ function AddStore() {
   const navigate = useNavigate();
   const [storeName, setStoreName] = useState("");
   const [errors, setErrors] = useState({});
+  const [countries, setCountries] = useState([]);
+  const [country, setCountry] = useState("");
   const { setStoreID } = useContext(useStoreID);
+
+  // The list is optional: the country can also be chosen later in the settings
+  useEffect(() => {
+    api
+      .get("/store/countries")
+      .then(({ data }) => setCountries(data))
+      .catch(() => {});
+  }, []);
 
   const validate = () => {
     const errors = {};
@@ -29,7 +39,7 @@ function AddStore() {
     setErrors({});
 
     try {
-      const { data } = await api.post("/store/create", { name: storeName });
+      const { data } = await api.post("/store/create", { name: storeName, country });
       localStorage.setItem("storeID", data._id);
       setStoreID(data._id);
       navigate("/");
@@ -65,6 +75,19 @@ function AddStore() {
               </div>
               <small className="text-body-secondary">This is the address of your shop. Use letters, numbers and hyphens.</small>
               {errors.errorMsg && <small className="text-danger">{errors.errorMsg}</small>}
+            </div>
+            <div className="mb-3">
+              <label htmlFor="country" className="form-label">
+                Country
+              </label>
+              <select id="country" className="form-select" value={country} onChange={(e) => setCountry(e.target.value)}>
+                <option value="">Choose later (US dollar)</option>
+                {countries.map(({ code, name, currency }) => (
+                  <option key={code} value={code}>
+                    {name} ({currency})
+                  </option>
+                ))}
+              </select>
             </div>
             <button type="submit" className="btn btn-primary">
               Submit

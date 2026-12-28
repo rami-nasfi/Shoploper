@@ -1,18 +1,17 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "../styles/Sidebar.css";
 import { FaUser, FaUserGroup, FaFileInvoiceDollar, FaFolderOpen, FaTag, FaChartPie, FaShop } from "react-icons/fa6";
 import { useStoreID } from "../App";
 import bootstrapBundleMin from "bootstrap/dist/js/bootstrap.bundle.min";
 import ShopLink from "./ShopLink";
+import { useStore } from "../contexts/StoreContext";
 import { useAuth } from "../contexts/RoleContext";
-import api, { getErrorMessage } from "../utils/api";
-import { toast } from "react-toastify";
 
 function Sidebar() {
   const [activeLink, setActiveLink] = useState("Home");
-  const [stores, setStores] = useState([]);
   const { storeID, setStoreID } = useContext(useStoreID);
+  const { stores, store: currentStore, can } = useStore();
   const auth = useAuth();
   const navigate = useNavigate();
 
@@ -38,15 +37,6 @@ function Sidebar() {
     setStoreID(null);
     navigate("/login");
   };
-  useEffect(() => {
-    api
-      .get("/store")
-      .then(({ data }) => setStores(data))
-      .catch((error) => toast.error(getErrorMessage(error)));
-  }, [storeID]);
-
-  const currentStore = stores.find(({ _id }) => _id === storeID);
-
   return (
     <>
       <div className="offcanvas-lg offcanvas-start d-lg-flex flex-column h-100  border-0" tabIndex="-1" id="offcanvasSidebar">
@@ -112,27 +102,31 @@ function Sidebar() {
                   Category
                 </Link>
               </li>
-              <li className="nav-item mb-3">
-                <Link
-                  to="/order"
-                  className={`nav-link d-flex align-items-center ${activeLink === "Order" ? "active" : ""}`}
-                  onClick={() => handleSetActiveLink("Order")}
-                >
-                  <FaFileInvoiceDollar className="me-2" />
-                  Order
-                </Link>
-              </li>
-              <li className="nav-item mb-3">
-                <Link
-                  to="/customer"
-                  className={`nav-link d-flex align-items-center ${activeLink === "Customer" ? "active" : ""}`}
-                  onClick={() => handleSetActiveLink("Customer")}
-                >
-                  <FaUserGroup className="me-2" />
-                  Customer
-                </Link>
-              </li>
-              {auth.role === "admin" && (
+              {can("orders") && (
+                <li className="nav-item mb-3">
+                  <Link
+                    to="/order"
+                    className={`nav-link d-flex align-items-center ${activeLink === "Order" ? "active" : ""}`}
+                    onClick={() => handleSetActiveLink("Order")}
+                  >
+                    <FaFileInvoiceDollar className="me-2" />
+                    Order
+                  </Link>
+                </li>
+              )}
+              {can("customers") && (
+                <li className="nav-item mb-3">
+                  <Link
+                    to="/customer"
+                    className={`nav-link d-flex align-items-center ${activeLink === "Customer" ? "active" : ""}`}
+                    onClick={() => handleSetActiveLink("Customer")}
+                  >
+                    <FaUserGroup className="me-2" />
+                    Customer
+                  </Link>
+                </li>
+              )}
+              {can("shop") && (
                 <>
                   <li className="nav-item">
                     <Link
@@ -157,15 +151,32 @@ function Sidebar() {
                       </Link>
                     </li>
                     <li className="nav-item">
-                      <Link to="/team" className={`nav-link ${activeLink === "Team" ? "active" : ""}`} onClick={() => handleSetActiveLink("Team")}>
-                        Team
+                      <Link
+                        to="/settings"
+                        className={`nav-link ${activeLink === "Settings" ? "active" : ""}`}
+                        onClick={() => handleSetActiveLink("Settings")}
+                      >
+                        Settings
                       </Link>
                     </li>
-                    <li className="nav-item">
-                      <Link to="/add-store" className="nav-link" onClick={() => handleSetActiveLink("")}>
-                        New store
-                      </Link>
-                    </li>
+                    {can("owner") && (
+                      <>
+                        <li className="nav-item">
+                          <Link
+                            to="/team"
+                            className={`nav-link ${activeLink === "Team" ? "active" : ""}`}
+                            onClick={() => handleSetActiveLink("Team")}
+                          >
+                            Team
+                          </Link>
+                        </li>
+                        <li className="nav-item">
+                          <Link to="/add-store" className="nav-link" onClick={() => handleSetActiveLink("")}>
+                            New store
+                          </Link>
+                        </li>
+                      </>
+                    )}
                   </div>
                 </>
               )}
