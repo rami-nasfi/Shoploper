@@ -1,15 +1,15 @@
 const express = require("express");
+const asyncHandler = require("../utils/asyncHandler");
+const requireAdmin = require("../middlewares/requireAdmin");
+const { getAllCustomers, getOneCustomer, createCustomer, updateCustomer, deleteCustomer } = require("../controllers/customerController");
+
 const router = express.Router();
-const { getAllUsers, createUser, deleteUser, updateUser, getOneUser } = require("../controllers/userController");
 
-router.get("/", getAllUsers);
-
-router.get("/:email", getOneUser);
-
-router.post("/create", createUser);
-
-router.delete("/:id", deleteUser);
-
-router.put("/:id", updateUser);
+// The staff can add and edit customers, only the admin can delete them
+router.get("/", asyncHandler(getAllCustomers));
+router.get("/:id", asyncHandler(getOneCustomer));
+router.post("/create", asyncHandler(createCustomer));
+router.put("/:id", asyncHandler(updateCustomer));
+router.delete("/:id", requireAdmin, asyncHandler(deleteCustomer));
 
 module.exports = router;

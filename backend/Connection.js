@@ -1,15 +1,17 @@
 const mongoose = require("mongoose");
-require("dotenv").config();
-const URI = process.env.MONGODB_URI;
 
-main()
-  .then(() => {})
-  .catch((err) => {
-    console.error("Error connecting to MongoDB:", err);
-  });
+const RETRY_DELAY = 10000;
 
-async function main() {
-  await mongoose.connect(URI);
+// Mongoose reconnects by itself after the first connection, but it does not
+// retry if the first one fails (for example when the free cluster is paused).
+async function connectDB() {
+  try {
+    await mongoose.connect(process.env.MONGODB_URI);
+    console.log("Connected to MongoDB");
+  } catch (error) {
+    console.error("Error connecting to MongoDB:", error.message);
+    setTimeout(connectDB, RETRY_DELAY);
+  }
 }
 
-module.exports = main;
+module.exports = connectDB;

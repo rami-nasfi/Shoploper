@@ -1,17 +1,23 @@
 const express = require("express");
-const router = express.Router();
+const asyncHandler = require("../utils/asyncHandler");
 const multerUpload = require("../middlewares/multer");
-const { getAllCategories, createCategory, deleteCategory, updateCategory, getOneCategory, getAllCat } = require("../controllers/categoryController");
+const requireAdmin = require("../middlewares/requireAdmin");
+const {
+  getAllCategories,
+  createCategory,
+  deleteCategory,
+  updateCategory,
+  getOneCategory,
+  getAllCat,
+} = require("../controllers/categoryController");
 
-router.get("/", getAllCategories);
-router.get("/select/:storeID", getAllCat);
+const router = express.Router();
 
-router.get("/:id", getOneCategory);
-
-router.post("/create", multerUpload.single("image"), createCategory);
-
-router.delete("/:id", deleteCategory);
-
-router.put("/:id", multerUpload.single("image"), updateCategory);
+router.get("/", asyncHandler(getAllCategories));
+router.get("/select/:storeID", asyncHandler(getAllCat));
+router.get("/:id", asyncHandler(getOneCategory));
+router.post("/create", requireAdmin, multerUpload.single("image"), asyncHandler(createCategory));
+router.put("/:id", requireAdmin, multerUpload.single("image"), asyncHandler(updateCategory));
+router.delete("/:id", requireAdmin, asyncHandler(deleteCategory));
 
 module.exports = router;

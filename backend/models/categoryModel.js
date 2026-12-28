@@ -4,8 +4,8 @@ const mongoose = require("mongoose");
 let categorySchema = new mongoose.Schema(
   {
     image: String,
-    name: String,
-    status: String,
+    name: { type: String, required: [true, "Name is required"], trim: true },
+    status: { type: String, enum: { values: ["Active", "Inactive"], message: "Choose a status" }, default: "Active" },
     categoryID: { type: mongoose.Schema.ObjectId, ref: "category", required: false },
     storeID: { type: mongoose.Schema.ObjectId, ref: "store" },
   },

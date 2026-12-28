@@ -4,10 +4,10 @@ const mongoose = require("mongoose");
 let productSchema = new mongoose.Schema(
   {
     images: [String],
-    name: String,
-    price: String,
-    status: String,
-    categoryID: { type: mongoose.Schema.ObjectId, ref: "category" },
+    name: { type: String, required: [true, "Name is required"], trim: true },
+    price: { type: Number, required: [true, "Price is required"], min: [0, "Price cannot be negative"] },
+    status: { type: String, enum: { values: ["Active", "Inactive"], message: "Choose a status" }, default: "Active" },
+    categoryID: { type: mongoose.Schema.ObjectId, ref: "category", required: [true, "Category is required"] },
   },
   { timestamps: true }
 );

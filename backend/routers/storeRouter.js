@@ -1,17 +1,11 @@
 const express = require("express");
+const asyncHandler = require("../utils/asyncHandler");
+const requireAdmin = require("../middlewares/requireAdmin");
+const { getMyStores, createStore } = require("../controllers/storeController");
+
 const router = express.Router();
-const { getAllStores, createStore, deleteStore, updateStore, getStoreById, getUserStore } = require("../controllers/storeController");
 
-router.get("/", getAllStores);
-
-router.get("/:id", getStoreById);
-
-router.get("/user/:userID", getUserStore);
-
-router.post("/create", createStore);
-
-router.delete("/:id", deleteStore);
-
-router.put("/:id", updateStore);
+router.get("/", asyncHandler(getMyStores));
+router.post("/create", requireAdmin, asyncHandler(createStore));
 
 module.exports = router;

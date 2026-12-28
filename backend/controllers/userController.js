@@ -1,111 +1,67 @@
-const { model } = require("mongoose");
-const User = require("../models/userModel");
-const Store = require("../models/storeModel");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-const verifyToken = require("../middlewares/auth");
-require("dotenv").config();
+const User = require("../models/userModel");
+const Store = require("../models/storeModel");
+const HttpError = require("../utils/httpError");
+const { getStoreFor } = require("../utils/storeAccess");
 
-//display all
-const getAllUsers = async (req, res) => {
-  try {
-    let users = await User.find({ storeID: req.params.storeID });
-    res.send({ users });
-  } catch (error) {
-    res.send(error);
-  }
+const SALT_ROUND = Number(process.env.SALT_ROUND) || 10;
+
+// Checks the form and saves the user with a hashed password
+const saveUser = async ({ name, email, password }, role, storeID) => {
+  if (!name || !email || !password) throw new HttpError(400, "Fill in the required information");
+  if (String(password).length < 6) throw new HttpError(400, "Password must be at least 6 characters");
+
+  const cleanEmail = String(email).trim().toLowerCase();
+  if (await User.exists({ email: cleanEmail })) throw new HttpError(409, "This email is already used");
+
+  const hash = await bcrypt.hash(String(password), SALT_ROUND);
+  return User.create({ name, email: cleanEmail, password: hash, role, storeID });
 };
 
-//display one user
-const getOneUser = async (req, res) => {
-  try {
-    let names = await User.findById(req.params.email);
-    res.send(names);
-  } catch (error) {
-    res.send(error);
-  }
-};
+const publicUser = ({ id, name, email, role, storeID }) => ({ id, name, email, role, storeID });
 
-//Create new User
-const createUser = async (req, res) => {
-  try {
-    let users = req.body;
-    await User.create(users);
-    let names = await User.find();
-    res.send(names);
-  } catch (error) {
-    res.send(error);
-  }
-};
-
-//Update user
-const updateUser = async (req, res) => {
-  try {
-    let id = req.params.id;
-    let data = req.body;
-    let user = await User.findByIdAndUpdate(id, data);
-    res.send(user);
-  } catch (error) {
-    res.send(error);
-  }
-};
-
-//Delete user
-const deleteUser = async (req, res) => {
-  try {
-    let id = req.params.id;
-    await User.findByIdAndDelete(id);
-    let names = await User.find();
-    res.send(names);
-  } catch (error) {
-    res.send(error);
-  }
-};
-
-//signup user
+//signup: a new account is always an admin of his own stores
 const signupUser = async (req, res) => {
-  try {
-    let { email, password, name, role, storeID } = req.body;
-    if (!email || !password || !name) {
-      return res.send({ msg: "Fill the required information" });
-    }
-    let user = await User.findOne({ email });
-    if (user) {
-      return res.send({ msg: "Email already exist please login or register with a new email" });
-    }
-    let hashPassword = await bcrypt.hash(password, +process.env.SALT_ROUND);
-    await User.create({ email, password: hashPassword, name, role, storeID });
-    return res.send({ email, hashPassword, name, role, storeID });
-  } catch (error) {
-    res.send(error);
-  }
+  const user = await saveUser(req.body, "admin");
+  res.status(201).send(publicUser(user));
 };
 
 //login user
 const loginUser = async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    if (!email || !password) {
-      return res.status(400).send({ msg: "Fill in both email and password" });
-    }
+  const { email, password } = req.body;
+  if (!email || !password) throw new HttpError(400, "Fill in both email and password");
 
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(401).send({ msg: "Invalid email or password" });
-    }
-    const match = await bcrypt.compare(password, user.password);
-    if (!match) {
-      return res.status(401).send({ msg: "Invalid email or password" });
-    }
-    const store = (await Store.find({ userID: user.id })) || [];
-    let token = jwt.sign({ id: user.id, name: user.name, email: user.email }, process.env.SECRET_KEY);
-    let id = user.id;
-    let name = user.name;
-    let role = user.role;
+  const user = await User.findOne({ email: String(email).trim().toLowerCase() });
+  const match = user && (await bcrypt.compare(String(password), user.password));
+  if (!match) throw new HttpError(401, "Invalid email or password");
 
-    res.send({ msg: "Login successfully", token, id, name, role, store });
-  } catch (error) {
-    res.send(error);
-  }
+  const store = await Store.find(user.role === "staff" ? { _id: user.storeID } : { userID: user.id });
+  const token = jwt.sign({ id: user.id }, process.env.SECRET_KEY, { expiresIn: "7d" });
+  res.send({ token, id: user.id, name: user.name, role: user.role, store });
 };
-module.exports = { getAllUsers, createUser, deleteUser, updateUser, getOneUser, loginUser, signupUser };
+
+//display the staff of a store
+const getStaff = async (req, res) => {
+  const store = await getStoreFor(req.user, req.params.storeID);
+  const users = await User.find({ storeID: store.id, role: "staff" }).select("-password");
+  res.send({ users });
+};
+
+//add a staff member to a store
+const createStaff = async (req, res) => {
+  const store = await getStoreFor(req.user, req.body.storeID);
+  const user = await saveUser(req.body, "staff", store.id);
+  res.status(201).send(publicUser(user));
+};
+
+//remove a staff member
+const deleteStaff = async (req, res) => {
+  const user = await User.findOne({ _id: req.params.id, role: "staff" });
+  if (!user) throw new HttpError(404, "Staff member not found");
+  await getStoreFor(req.user, user.storeID);
+  await user.deleteOne();
+  res.send({ message: "Staff member removed" });
+};
+
+module.exports = { signupUser, loginUser, getStaff, createStaff, deleteStaff };

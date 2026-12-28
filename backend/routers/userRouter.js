@@ -1,20 +1,15 @@
 const express = require("express");
+const asyncHandler = require("../utils/asyncHandler");
+const auth = require("../middlewares/auth");
+const requireAdmin = require("../middlewares/requireAdmin");
+const { signupUser, loginUser, getStaff, createStaff, deleteStaff } = require("../controllers/userController");
+
 const router = express.Router();
-const { getAllUsers, createUser, deleteUser, updateUser, getOneUser, loginUser, signupUser } = require("../controllers/userController");
-const verifyToken = require("../middlewares/auth");
 
-router.get("/store/:storeID", getAllUsers);
-
-router.get("/:email", getOneUser);
-
-router.post("/create", createUser);
-
-router.delete("/:id", deleteUser);
-
-router.put("/:id", updateUser);
-
-router.post("/login", loginUser);
-
-router.post("/signup", signupUser);
+router.post("/signup", asyncHandler(signupUser));
+router.post("/login", asyncHandler(loginUser));
+router.get("/store/:storeID", auth, requireAdmin, asyncHandler(getStaff));
+router.post("/staff", auth, requireAdmin, asyncHandler(createStaff));
+router.delete("/staff/:id", auth, requireAdmin, asyncHandler(deleteStaff));
 
 module.exports = router;

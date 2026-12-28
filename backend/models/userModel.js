@@ -3,10 +3,10 @@ const mongoose = require("mongoose");
 //schema
 let userSchema = new mongoose.Schema(
   {
-    email: String,
+    email: { type: String, lowercase: true, trim: true },
     password: String,
     name: String,
-    role: String,
+    role: { type: String, enum: ["admin", "staff"] },
     storeID: { type: mongoose.Schema.ObjectId, ref: "store" },
   },
   { timestamps: true }
