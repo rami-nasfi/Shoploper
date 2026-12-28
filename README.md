@@ -1,165 +1,94 @@
-# ShopLoper
+# Shoploper
 
-ShopLoper is a platform that simplifies online shop creation without any coding knowledge. Users can create and manage multiple stores with ease. Each store supports CRUD operations for categories, products, orders, customers, and themes. The platform includes a drag-and-drop interface for theme customization, and admins can add staff members to their team. Auto-generated emails with passwords are sent to new staff members.
+Shoploper is a web application to create and manage online stores without programming. An admin can manage several stores, with their products, categories, customers and orders, and add staff members with limited rights.
+
+**Live app:** https://shoploper.onrender.com (the first visit can take about a minute, because the free server needs to wake up)
+
+![Dashboard](docs/dashboard.png)
+
+| Orders | Shop menu with drag and drop |
+| --- | --- |
+| ![Orders](docs/orders.png) | ![Theme](docs/theme.png) |
+
+The screenshots use demo data.
 
 ## Features
 
-- **Multiple Stores**: Users can manage multiple stores.
-- **CRUD Operations**: Create, read, update, and delete categories, products, orders, customers, and themes.
-- **Drag and Drop Customization**: Easily modify themes using a drag-and-drop interface.
-- **Admin and Staff Management**: Admins can add staff and send auto-generated emails with passwords.
-- **Authentication**: Protected and private routes with JWT authentication.
-- **Image Handling**: Upload and manage images with Cloudinary and multer.
-- **Responsive Design**: The application is fully responsive and works seamlessly on all devices.
-- **Deployment**: Deployed using GitHub and Render.com.
+- **Several stores** for one account, each with its own data
+- **Products and categories** with images, search, status filter and pagination
+- **Customers and orders:** the total is calculated by the server, and an old order keeps the prices of its day
+- **Dashboard** with the earnings, the number of orders, customers and products, and the last orders
+- **Shop menu** that can be reordered with drag and drop
+- **Two roles:** the admin manages everything, the staff can follow the orders and customers
 
-## Tech Stack
+## Tech stack
 
-- **Frontend**: React, Bootstrap, Framer Motion, SASS, React Router DOM, Toastify, Dropzone
-- **Backend**: Node.js, Express
-- **Database**: MongoDB
-- **Utilities**: Axios, bcrypt, jsonwebtoken, cors, dotenv, emailjs, jwt-decode
-- **Development Tools**: Git, Postman, StarUML, VSCode
-- **Middleware**: Custom authentication and image download middleware
-- **Deployment**: GitHub, Render.com
+- **Frontend:** React, React Router, Axios, Bootstrap, Sass, Framer Motion
+- **Backend:** Node.js, Express, MongoDB with Mongoose
+- **Security:** JSON Web Tokens, bcrypt
+- **Services:** Cloudinary for the images, EmailJS to send the password of a new staff member, Render for the hosting
+- **Tests:** Jest and Supertest
 
-## Project Structure
+## Security choices
 
-```plaintext
-shoploper/
-│
-├── client/
-│   ├── public/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── contexts/
-│   │   ├── styles/
-│   │   ├── utils/
-│   │   ├── App.js
-│   │   ├── index.js
-│   │   └── ...
-│   ├── .env
-│   ├── package.json
-│   └── ...
-│
-├── backend/
-│   ├── controllers/
-│   ├── models/
-│   ├── routers/
-│   ├── middlewares/
-│   ├── utils/
-│   ├── .env
-│   ├── connection.js
-│   ├── server.js
-│   ├── package.json
-│   └── ...
-│
-├── .gitignore
-├── README.md
-└── ...
+- Every request checks the token, and then that the user has access to the store.
+- The API never returns a password, even hashed.
+- A public signup always creates an admin of his own stores. Only an admin can create a staff account.
+- For an order, the browser sends only the products and quantities. The prices come from the database, so they cannot be changed by the client.
+
+## Project structure
+
+```
+backend/
+  controllers/   what each route does
+  middlewares/   token, admin role, uploads, errors
+  models/        Mongoose schemas
+  routers/       routes of the API
+  tests/         API tests
+  utils/         store access, pagination, Cloudinary
+client/src/
+  components/    pages and shared components
+  contexts/      role and theme
+  hooks/         useList, shared by the four lists
+  utils/         API client, price and date format
 ```
 
-## Installation
+## Run it on your computer
 
-1. **Clone the repository:**
+You need Node.js 16 or newer and a MongoDB database.
 
-   ```sh
-   git clone https://github.com/rami-nasfi/shoploper.git
-   cd shoploper
-   ```
+```sh
+git clone https://github.com/rami-nasfi/Shoploper.git
+cd Shoploper
 
-2. **Install dependencies for both client and server:**
+# API, on http://localhost:8080
+cd backend
+npm install
+cp .env.example .env   # then fill in the values
+npm run dev
 
-   ```sh
-   cd client
-   npm install
-   cd ../server
-   npm install
-   ```
+# Client, on http://localhost:3000, in another terminal
+cd client
+npm install
+cp .env.example .env
+npm start
+```
 
-3. **Set up environment variables:** Create a `.env` file in the server directory and add the following:
+## Tests
 
-   ```env
-   MONGO_URI=your_mongodb_uri
-   JWT_SECRET=your_jwt_secret
-   CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
-   CLOUDINARY_API_KEY=your_cloudinary_api_key
-   CLOUDINARY_API_SECRET=your_cloudinary_api_secret
-   EMAILJS_USER_ID=your_emailjs_user_id
-   EMAILJS_SERVICE_ID=your_emailjs_service_id
-   EMAILJS_TEMPLATE_ID=your_emailjs_template_id
-   ```
+The tests need a MongoDB database. They delete its data, so use an empty one.
 
-4. **Run the development servers:**
-   - In the `client` directory:
-     ```sh
-     npm start
-     ```
-   - In the `server` directory:
-     ```sh
-     npm run dev
-     ```
+```sh
+cd backend
+MONGODB_TEST_URI=mongodb://127.0.0.1:27017/shoploper-test npm test
+```
 
-## Usage
+## Next steps
 
-1. **Access the application:** Open your browser and navigate to `http://localhost:3000`.
-
-2. **Admin and Staff Management:**
-
-   - Sign up as an admin.
-   - Add stores, categories, products, orders, customers, and customize themes.
-   - Add staff members who will receive auto-generated passwords via email.
-
-3. **Theme Customization:**
-
-   - Use the drag-and-drop interface to customize store themes.
-
-4. **CRUD Operations:**
-   - Perform create, read, update, and delete operations on categories, products, orders, and customers.
-
-## Authentication and Authorization
-
-- **JWT Authentication**: Implemented using `jsonwebtoken`.
-- **Protected Routes**: Ensure only authenticated users can access certain routes.
-- **Private Routes**: Restrict access based on user roles (admin or staff).
-
-## Middleware
-
-- **Authentication Middleware**: Verifies JWT tokens and protects routes.
-- **Image Upload Middleware**: Handles image uploads using multer and Cloudinary.
-
-## Responsive Design
-
-- **Responsive Design**: The application is designed to be fully responsive, ensuring a seamless experience across all devices, including desktops, tablets, and mobile phones.
-
-## Deployment
-
-- **GitHub**: The code is version-controlled using Git and hosted on GitHub.
-- **Render.com**: The application is deployed using Render.com.
-
-## Contributing
-
-1. **Fork the repository.**
-2. **Create a new branch:**
-   ```sh
-   git checkout -b feature/your-feature-name
-   ```
-3. **Commit your changes:**
-   ```sh
-   git commit -m 'Add some feature'
-   ```
-4. **Push to the branch:**
-   ```sh
-   git push origin feature/your-feature-name
-   ```
-5. \*\*Create a pull request.
-
-## License
-
-This project is licensed under the MIT License.
+- Reset of a forgotten password by email
+- Public page of each store, where customers can order
+- Stock of the products
 
 ## Contact
 
-For any inquiries, please contact [med.rami.nasfi@gmail.com](mailto:med.rami.nasfi@gmail.com).
-
----
+Mohamed Rami Nasfi, med.rami.nasfi@gmail.com
