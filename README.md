@@ -1,69 +1,77 @@
 # Shoploper
 
-Shoploper is a web application to create and manage online stores without programming. An admin can manage several stores, with their products, categories, customers and orders, and invite staff members with limited rights. Visitors can order from the public shop of each store, with cash on delivery or mobile money.
+Shoploper is a web application to open an online store without programming, made for African sellers: cash on delivery, mobile money and WhatsApp. Each merchant can have several stores, and each store has its own public page, `/store/my-shop`, where visitors order without an account.
 
 **Live app:** https://shoploper.onrender.com (the first visit can take about a minute, because the free server needs to wake up)
 
-![Dashboard](docs/dashboard.png)
+![Overview of a store](docs/overview.png)
 
-| Public shop | Cart and order form |
+| Orders | Offers |
 | --- | --- |
-| ![Shop](docs/shop.png) | ![Cart](docs/cart.png) |
+| ![Orders](docs/orders.png) | ![Offers](docs/offers.png) |
 
-| Orders | Themes |
+| Design with live preview | Product page of the public shop |
 | --- | --- |
-| ![Orders](docs/orders.png) | ![Theme](docs/theme.png) |
+| ![Design](docs/design.png) | ![Product page](docs/product.png) |
 
 The screenshots use demo data.
 
 ## Features
 
-- **Several stores** for one account, each with its own categories, products, customers, orders, menu and team
-- **Public shop** for each store, with its own link: `/store/my-shop`. Visitors see only the active products, without an account
-- **Cart and orders** from the public shop, without an account: cash on delivery, or mobile money that the merchant checks by hand
-- **11 African countries** with their currency, phone format and mobile money operators
-- **WhatsApp** to ask a question about a product, send an order, or answer a customer
-- **Three themes** for the public shop: classic, elegant and bold
-- **Products and categories** with images, search, status filter and pagination
-- **Customers and orders:** the total is calculated by the server, and an old order keeps the prices of its day
-- **Dashboard** with the earnings, the visitors and orders of each day, the conversion and the best products
-- **Shop menu** that can be reordered with drag and drop
-- **Team:** the owner invites people with a link and chooses what each one can manage
+**For the customers**
+- Product page with photos, choices (size, color), packs, reviews and questions
+- Short order form, without an account: cash on delivery or mobile money, delivery areas, discount codes
+- Three themes: Marché, Éclat and Volt
+
+**For the merchant**
+- **Orders** that follow steps: to confirm, confirmed, out for delivery, delivered, or cancelled and returned. One click to confirm on WhatsApp.
+- **Products** with stock, cost and margin, photos that can be reordered with drag and drop, and categories
+- **Offers:** quantity packs, buy X get Y, flash sales, free delivery above an amount, and discount codes
+- **Reviews** that only a customer with a delivered order can write
+- **Analytics:** visitors per day, where they come from, and how many of them order
+- **Design** page with a live preview: nothing changes for the customers before "Publish"
+- **Team:** invitations by link, and nine rights to choose for each person
+- 12 countries, with their currency, phone format and mobile money operators
+
+**For the admin of the platform**
+- All the users and stores, and the possibility to suspend an account
 
 ## Tech stack
 
-- **Frontend:** React, React Router, Axios, Bootstrap, Sass, Framer Motion
+- **Frontend:** React, React Router, Axios, Sass, Framer Motion, React Dropzone
 - **Backend:** Node.js, Express, MongoDB with Mongoose
 - **Security:** JSON Web Tokens, bcrypt
 - **Services:** Cloudinary for the images, Render for the hosting
 - **Tests:** Jest and Supertest
 
-## Security choices
+## Choices worth explaining
 
-- Every private route finds its store with `getStoreFor(user, storeID, right)`. It checks the access and the right, and a route that forgets to name a right fails instead of being open to everybody.
-- The public shop sends only what a visitor needs, never the customers or orders of the store.
-- The API never returns a password, even hashed.
-- A public signup always creates an admin of his own stores. A staff account can only be created with an invitation. The link works once, for 7 days, and the database keeps only its hash.
-- For an order, the browser sends only the products and quantities. The prices come from the database, so they cannot be changed by the client. If the price changed since the visitor opened his cart, the order is refused and he sees the new total first.
-- Only the owner can change the mobile money account that receives the payments.
-- The number of orders per phone and per store is limited each hour, against false orders.
-- For the statistics, only a number per day is saved, nothing about the visitor.
+- **One place for the rights.** Every private route of a store finds it with `getStoreFor(user, storeID, right)`. A route that names no right fails, instead of being open to everybody.
+- **One place for the prices.** `utils/pricing.js` calculates the prices, and the product page, the cart and the order all use it. The browser sends only products and quantities, never a price. If the total changed since the visitor opened the page, the order is refused and he sees the new total first.
+- **The last piece can be sold only once.** Checking the stock and taking it is one operation in MongoDB (`updateOne` with `stock: { $gte: quantity }`), so two customers at the same time cannot both get it. The uses of a discount code work the same way.
+- **An old order never changes.** It keeps a copy of the names, prices, currency and delivery fee of its day.
+- **Invitations are like passwords.** The link works once, for 7 days, and the database keeps only its hash.
+- **Statistics without following people.** The browser makes a random number that changes every day. No name, phone or IP address is kept with a visit.
+- **The money account is protected.** Only the owner can change the mobile money numbers, not his team.
 
 ## Project structure
 
 ```
 backend/
   controllers/   what each route does
-  middlewares/   token, admin role, uploads, errors
+  middlewares/   token, admin, uploads, errors
   models/        Mongoose schemas
   routers/       routes of the API
-  tests/         API tests
-  utils/         store access and rights, prices, phones, countries, pagination
+  scripts/       give the admin rights
+  tests/         tests of the API and of the prices
+  utils/         prices, stock, rights, phones, countries
 client/src/
-  components/    pages and shared components, shop/ has the public shop
-  contexts/      store and rights, role, theme
-  hooks/         useList, shared by the four lists
-  utils/         API client, price and date format
+  hooks/         useLoad and useList, used by all the pages
+  layout/        menus, and useStore() for the open store and its rights
+  pages/         home, login, dashboard/ and admin/
+  shop/          the public shop
+  styles/        app.scss for the merchant, shop.scss for the shop and its themes
+  ui/            shared pieces: form, field, chart, buttons
 ```
 
 ## Run it on your computer
@@ -87,6 +95,13 @@ cp .env.example .env
 npm start
 ```
 
+To open the admin area, create an account, then run this in `backend`:
+
+```sh
+npm run admin -- name@example.com            # give the rights
+npm run admin -- name@example.com --remove   # take them back
+```
+
 ## Hosting
 
 The client is a single page application, so the static host must send every address to `index.html`. On Render: Redirects/Rewrites, source `/*`, destination `/index.html`, action Rewrite.
@@ -102,11 +117,10 @@ MONGODB_TEST_URI=mongodb://127.0.0.1:27017/shoploper-test npm test
 
 ## Next steps
 
-- Reset of a forgotten password by email
-- Automatic check of the mobile money payments
-- Delivery fees
+- French version
+- Reset of a forgotten password by email, and login in two steps
 - A message to the merchant when an order arrives
-- Stock of the products
+- Automatic check of the mobile money payments
 
 ## Contact
 
