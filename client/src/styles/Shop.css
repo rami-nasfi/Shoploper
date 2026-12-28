@@ -1,0 +1,145 @@
+/* The three themes of the public shop change the variables of Bootstrap,
+   so every button, card and link follows without its own rule. */
+.shop {
+  --shop-accent: #0aad0a;
+  --shop-accent-dark: #088a08;
+  --shop-on-accent: #fff;
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+}
+.shop-header {
+  background-color: var(--bs-tertiary-bg);
+}
+.shop .btn-primary {
+  --bs-btn-bg: var(--shop-accent);
+  --bs-btn-border-color: var(--shop-accent);
+  --bs-btn-color: var(--shop-on-accent);
+  --bs-btn-hover-bg: var(--shop-accent-dark);
+  --bs-btn-hover-border-color: var(--shop-accent-dark);
+  --bs-btn-hover-color: var(--shop-on-accent);
+  --bs-btn-active-bg: var(--shop-accent-dark);
+  --bs-btn-active-border-color: var(--shop-accent-dark);
+  --bs-btn-active-color: var(--shop-on-accent);
+  --bs-btn-disabled-bg: var(--shop-accent);
+  --bs-btn-disabled-border-color: var(--shop-accent);
+  --bs-btn-disabled-color: var(--shop-on-accent);
+}
+.shop-quantity {
+  width: 130px;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+.shop-done {
+  max-width: 520px;
+}
+.shop .shop-description {
+  max-width: 60ch;
+}
+
+@media (max-width: 575.98px) {
+  /* The name and the cart on the first line, the menu under them */
+  .shop-header .container {
+    justify-content: space-between;
+  }
+  .shop-header .shop-menu {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .shop .shop-quantity {
+    width: 104px;
+  }
+  .shop .shop-quantity .btn,
+  .shop .shop-quantity .form-control {
+    padding-inline: 0.5rem;
+  }
+}
+
+/* Elegant: warm paper, serif titles, tall photos without borders */
+.shop-elegant {
+  --shop-accent: #7a3b2e;
+  --shop-accent-dark: #5e2c22;
+  --bs-body-bg: #fbf7f2;
+  --bs-tertiary-bg: #fbf7f2;
+  --bs-body-color: #2f2723;
+  --bs-border-color: #e4d9cd;
+  --bs-link-color-rgb: 47, 39, 35;
+  --bs-link-hover-color-rgb: 122, 59, 46;
+}
+.shop-elegant h1,
+.shop-elegant h2,
+.shop-elegant h5,
+.shop-elegant .shop-name {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+}
+@media (min-width: 576px) {
+  .shop-elegant .shop-header .shop-name {
+    flex-basis: 100%;
+    text-align: center;
+    font-size: 2rem;
+  }
+}
+.shop-elegant .shop-menu {
+  justify-content: center;
+}
+.shop-elegant .shop-hero {
+  text-align: center;
+}
+.shop-elegant .shop-description {
+  margin-inline: auto;
+}
+.shop-elegant .product-card {
+  --bs-card-bg: transparent;
+  --bs-card-border-width: 0;
+}
+.shop-elegant .product-card .card-body {
+  padding-inline: 0;
+}
+.shop-elegant .theme-card-img {
+  height: 280px;
+  border-radius: 0;
+}
+
+/* Bold: dark, big titles, one bright color */
+.shop-bold {
+  --shop-accent: #ffc53d;
+  --shop-accent-dark: #ffd666;
+  --shop-on-accent: #17181c;
+  --bs-body-bg: #17181c;
+  --bs-tertiary-bg: #0f1013;
+  --bs-body-color: #f1f1ee;
+  --bs-border-color: #34363d;
+  --bs-link-color-rgb: 241, 241, 238;
+  --bs-link-hover-color-rgb: 255, 197, 61;
+}
+.shop-bold h1,
+.shop-bold h2,
+.shop-bold .shop-name {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.shop-bold .shop-hero {
+  background-color: var(--shop-accent);
+  color: var(--shop-on-accent);
+  border-radius: 0.5rem;
+  padding: 2.5rem 2rem;
+}
+.shop-bold .shop-hero h1 {
+  font-size: clamp(2.25rem, 6vw, 4rem);
+}
+.shop-bold .card {
+  --bs-card-bg: #202227;
+}
+.shop-bold .product-price {
+  color: var(--shop-accent);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.shop-bold .theme-card-img {
+  height: 220px;
+}
+
+/* Theme page of the admin */
+.theme-swatch {
+  height: 56px;
+}

@@ -42,6 +42,13 @@ function ShopHome({ shop, base }) {
 
   return (
     <>
+      {!categoryID && shop.description && (
+        <section className="shop-hero mb-5">
+          <h1>{shop.name}</h1>
+          <p className="shop-description lead mb-0">{shop.description}</p>
+        </section>
+      )}
+
       {!categoryID && shop.categories.length > 0 && (
         <section className="mb-5">
           <h2 className="mb-3">Categories</h2>
@@ -73,7 +80,7 @@ function ShopHome({ shop, base }) {
         {products?.length === 0 && <p>No products found. {categoryID && <Link to={base}>See all the products</Link>}</p>}
         <div className="row g-4 row-cols-2 row-cols-md-3 row-cols-lg-4 mx-0 mb-4">
           {products?.map((product) => (
-            <ProductCard key={product._id} product={product} to={`${base}/product/${product._id}`} />
+            <ProductCard key={product._id} product={product} currency={shop.currency} to={`${base}/product/${product._id}`} />
           ))}
         </div>
         {totalPages > 1 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
