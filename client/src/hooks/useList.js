@@ -1,60 +1,36 @@
-import { useCallback, useContext, useEffect, useState } from "react";
-import { toast } from "react-toastify";
-import api, { getErrorMessage } from "../utils/api";
-import { useStoreID } from "../App";
+import { useEffect, useState } from "react";
+import useLoad from "./useLoad";
 
-// Loads a list page by page, with a search and a status filter.
+// A list page by page, with a search and a status filter.
 // resource is the route of the API ("product"), key is the name of the list in the answer ("products").
-function useList(resource, key) {
-  const { storeID } = useContext(useStoreID);
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+function useList(resource, key, storeID) {
   const [filter, setFilter] = useState("");
+  const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-
-  const load = useCallback(async () => {
-    if (!storeID) return;
-    try {
-      const { data } = await api.get(`/${resource}`, { params: { storeID, page, filter, status } });
-      setItems(data[key]);
-      setTotalPages(data.totalPages);
-      // Happens when the last item of the last page is deleted
-      if (page > data.totalPages) setPage(data.totalPages);
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      setLoading(false);
-    }
-  }, [resource, key, storeID, page, filter, status]);
+  const { data, error, reload } = useLoad(`/${resource}`, { storeID, page, filter: search, status });
 
   // Wait a little while the user types, instead of one request for each letter
   useEffect(() => {
-    const timer = setTimeout(load, 250);
+    const timer = setTimeout(() => {
+      setSearch(filter);
+      setPage(1);
+    }, 300);
     return () => clearTimeout(timer);
-  }, [load]);
+  }, [filter]);
 
-  const remove = async (id) => {
-    try {
-      await api.delete(`/${resource}/${id}`);
-      toast.success("Deleted successfully!");
-      load();
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    }
-  };
+  // Happens when the last item of the last page is deleted
+  const totalPages = data?.totalPages || 1;
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
 
-  const changeFilter = (value) => {
-    setPage(1);
-    setFilter(value);
-  };
   const changeStatus = (value) => {
     setPage(1);
     setStatus(value);
   };
 
-  return { items, loading, filter, changeFilter, status, changeStatus, page, setPage, totalPages, load, remove };
+  return { items: data?.[key], total: data?.total, error, filter, setFilter, status, changeStatus, page, setPage, totalPages, reload };
 }
 
 export default useList;

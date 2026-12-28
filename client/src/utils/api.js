@@ -1,11 +1,12 @@
 import axios from "axios";
+import { clearSession, getSession } from "./session";
 
 // One axios instance for the whole app: it adds the address of the API and the token
 const api = axios.create({ baseURL: process.env.REACT_APP_BACKEND_API });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  const session = getSession();
+  if (session) config.headers.Authorization = `Bearer ${session.token}`;
   return config;
 });
 
@@ -13,9 +14,9 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && localStorage.getItem("token")) {
-      localStorage.clear();
-      window.location.assign("/");
+    if (error.response?.status === 401 && getSession()) {
+      clearSession();
+      window.location.assign("/login");
     }
     return Promise.reject(error);
   }

@@ -1,124 +1,109 @@
-import React, { useContext, useState, createContext } from "react";
-import { BrowserRouter as Router, Navigate, Routes, Route } from "react-router-dom";
-import "./App.scss";
-
-import "bootstrap/dist/css/bootstrap.min.css";
-import "bootstrap/dist/js/bootstrap.bundle.min.js";
-import "./App.css";
-import Login from "./components/Login";
-import Signup from "./components/Signup";
-import Sidebar from "./components/Sidebar";
-import Product from "./components/Product";
-import Dashboard from "./components/Dashboard";
-import Order from "./components/Order";
-import Customer from "./components/Customer";
-import Category from "./components/Category";
-import AddEditProduct from "./components/AddEditProduct";
-import Navbar from "./components/Navbar";
-import AddStore from "./components/AddStore";
-import ProtectedRoutes from "./utils/ProtectedRoutes";
-import InitialRoute from "./utils/InitialRoute";
+import React from "react";
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import TeamPage from "./components/TeamPage";
-import Settings from "./components/Settings";
-import Invitation from "./components/Invitation";
-import AddEditCustomer from "./components/AddEditCustomer";
-import Shop from "./components/shop/Shop";
-import AddOrder from "./components/AddOrder";
-import AddEditCategory from "./components/AddEditCategory";
-import RoleRoutes from "./utils/RoleRoutes";
-import RightRoutes from "./utils/RightRoutes";
-import { StoreProvider } from "./contexts/StoreContext";
-import { AuthProvider } from "./contexts/RoleContext";
-import Themes from "./components/Themes";
-import { ThemeProvider } from "./contexts/ThemeContext";
-export const useStoreID = createContext();
+import "./styles/app.scss";
+import "./styles/shop.scss";
+import { getSession } from "./utils/session";
+import AdminLayout from "./layout/AdminLayout";
+import StoreLayout, { NeedRight } from "./layout/StoreLayout";
+import TopLayout from "./layout/TopLayout";
+import Home from "./pages/Home";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import Invitation from "./pages/Invitation";
+import Stores from "./pages/Stores";
+import NewStore from "./pages/NewStore";
+import Account from "./pages/Account";
+import Overview from "./pages/dashboard/Overview";
+import Orders from "./pages/dashboard/Orders";
+import Order from "./pages/dashboard/Order";
+import NewOrder from "./pages/dashboard/NewOrder";
+import Analytics from "./pages/dashboard/Analytics";
+import Products from "./pages/dashboard/Products";
+import EditProduct from "./pages/dashboard/EditProduct";
+import Categories from "./pages/dashboard/Categories";
+import Customers from "./pages/dashboard/Customers";
+import Offers from "./pages/dashboard/Offers";
+import Reviews from "./pages/dashboard/Reviews";
+import Design from "./pages/dashboard/Design";
+import Settings from "./pages/dashboard/Settings";
+import Team from "./pages/dashboard/Team";
+import Platform from "./pages/admin/Platform";
+import Users from "./pages/admin/Users";
+import AllStores from "./pages/admin/AllStores";
+import Shop from "./shop/Shop";
 
-// The pages of the admin and the staff, with the sidebar
-function AdminApp() {
-  const { storeID } = useContext(useStoreID);
-
-  return (
-    <div className="d-lg-flex">
-      {storeID && <Sidebar />}
-      <div className=" d-flex  gap-5 flex-grow-1 custom-w-80 flex-column ">
-        {storeID && <Navbar />}
-
-        <div className={storeID ? "contentBlock" : ""}>
-          <Routes>
-            <Route element={<ProtectedRoutes />}>
-              <Route element={<InitialRoute />}>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/product" element={<Product />} />
-                <Route path="/category" element={<Category />} />
-                <Route element={<RightRoutes right="orders" />}>
-                  <Route path="/order" element={<Order />} />
-                  <Route path="/add-order" element={<AddOrder />} />
-                </Route>
-                <Route element={<RightRoutes right="customers" />}>
-                  <Route path="/customer" element={<Customer />} />
-                  <Route path="/add-customer" element={<AddEditCustomer />} />
-                  <Route path="/edit-customer/:id" element={<AddEditCustomer />} />
-                </Route>
-                <Route element={<RightRoutes right="products" />}>
-                  <Route path="/add-product" element={<AddEditProduct />} />
-                  <Route path="/edit-product/:id" element={<AddEditProduct />} />
-                  <Route path="/add-category" element={<AddEditCategory />} />
-                  <Route path="/edit-category/:id" element={<AddEditCategory />} />
-                </Route>
-                <Route element={<RightRoutes right="shop" />}>
-                  <Route path="/settings" element={<Settings />} />
-                  <Route
-                    path="/themes"
-                    element={
-                      <ThemeProvider>
-                        <Themes />
-                      </ThemeProvider>
-                    }
-                  />
-                </Route>
-                <Route element={<RightRoutes right="owner" />}>
-                  <Route path="/team" element={<TeamPage />} />
-                </Route>
-              </Route>
-              <Route element={<RoleRoutes />}>
-                <Route path="/add-store" element={<AddStore />} />
-              </Route>
-            </Route>
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </div>
-      </div>
-    </div>
-  );
-}
+const NeedLogin = () => (getSession() ? <Outlet /> : <Navigate to="/login" replace />);
+const NoLogin = () => (getSession() ? <Navigate to="/dashboard" replace /> : <Outlet />);
 
 function App() {
-  const [storeID, setStoreID] = useState(localStorage.getItem("storeID"));
-
   return (
-    <useStoreID.Provider value={{ storeID, setStoreID }}>
-      <AuthProvider>
-        <Router>
-          <ToastContainer />
-          <Routes>
-            <Route path="/store/:name/*" element={<Shop />} />
-            <Route path="/invitation/:token" element={<Invitation />} />
-            <Route
-              path="*"
-              element={
-                <StoreProvider>
-                  <AdminApp />
-                </StoreProvider>
-              }
-            />
-          </Routes>
-        </Router>
-      </AuthProvider>
-    </useStoreID.Provider>
+    <BrowserRouter>
+      <ToastContainer position="bottom-right" autoClose={3000} />
+      <Routes>
+        {/* The public shop of each store */}
+        <Route path="/store/:name/*" element={<Shop />} />
+        <Route path="/invitation/:token" element={<Invitation />} />
+
+        <Route element={<NoLogin />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+        </Route>
+
+        <Route element={<NeedLogin />}>
+          <Route path="/dashboard" element={<TopLayout />}>
+            <Route index element={<Stores />} />
+            <Route path="new" element={<NewStore />} />
+            <Route path="account" element={<Account />} />
+          </Route>
+
+          <Route path="/dashboard/:storeID" element={<StoreLayout />}>
+            <Route index element={<Overview />} />
+            <Route element={<NeedRight right="orders" />}>
+              <Route path="orders" element={<Orders />} />
+              <Route path="orders/new" element={<NewOrder />} />
+              <Route path="orders/:id" element={<Order />} />
+            </Route>
+            <Route element={<NeedRight right="analytics" />}>
+              <Route path="analytics" element={<Analytics />} />
+            </Route>
+            <Route element={<NeedRight right="products" />}>
+              <Route path="products" element={<Products />} />
+              <Route path="products/new" element={<EditProduct />} />
+              <Route path="products/:id" element={<EditProduct />} />
+              <Route path="categories" element={<Categories />} />
+            </Route>
+            <Route element={<NeedRight right="customers" />}>
+              <Route path="customers" element={<Customers />} />
+            </Route>
+            <Route element={<NeedRight right="offers" />}>
+              <Route path="offers" element={<Offers />} />
+            </Route>
+            <Route element={<NeedRight right="reviews" />}>
+              <Route path="reviews" element={<Reviews />} />
+            </Route>
+            <Route element={<NeedRight right="design" />}>
+              <Route path="design" element={<Design />} />
+            </Route>
+            <Route element={<NeedRight right="settings" />}>
+              <Route path="settings" element={<Settings />} />
+            </Route>
+            <Route element={<NeedRight right="owner" />}>
+              <Route path="team" element={<Team />} />
+            </Route>
+          </Route>
+
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<Platform />} />
+            <Route path="users" element={<Users />} />
+            <Route path="stores" element={<AllStores />} />
+          </Route>
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 

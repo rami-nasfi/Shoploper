@@ -1,51 +1,74 @@
+/* Used by all the pages. styles/app.scss has the merchant pages, styles/shop.scss the public shop. */
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+:root {
+  --f-display: "Bricolage Grotesque", Arial;
+  --f-body: "Figtree", Arial;
+  --f-archivo: "Archivo", Arial;
+  --f-marcellus: "Marcellus", "Times New Roman";
+  --f-sora: "Sora", Arial;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
 body {
+  font: 400 1rem/1.55 var(--f-body), system-ui, sans-serif;
+  color: #161b33;
+  background: #f3f5fa;
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
-
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+h1,
+h2,
+h3 {
+  font-family: var(--f-display), system-ui, sans-serif;
+  text-wrap: balance;
+  letter-spacing: -0.015em;
+  margin: 0;
+  line-height: 1.15;
 }
-
-/* Images of the shop preview */
-.theme-card-img {
-  height: 180px;
-  object-fit: cover;
+p {
+  margin: 0;
 }
-.theme-category-img {
-  width: 96px;
-  height: 96px;
-  object-fit: contain;
+a {
+  color: inherit;
 }
-.shop-thumbnail {
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
+img {
+  max-width: 100%;
+  display: block;
 }
-
-/* Bars of the dashboard */
-.day-chart {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 120px;
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
 }
-.day-chart-column {
-  flex: 1;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
+:focus-visible {
+  outline: 3px solid #ffb01f;
+  outline-offset: 2px;
 }
-.day-chart-column:hover {
-  background-color: #f1f3f2;
+fieldset {
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
 }
-.day-chart-bar {
-  width: 100%;
-  background-color: #0aad0a;
-  border-radius: 3px 3px 0 0;
+/* Only for screen readers */
+.sr {
+  clip-path: inset(50%);
+  white-space: nowrap;
+  width: 1px;
+  height: 1px;
+  position: absolute;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
 }
