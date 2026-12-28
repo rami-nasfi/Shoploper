@@ -44,6 +44,7 @@ function AddEditProduct() {
       formData.append("status", productStatus);
       formData.append("categoryID", productCategory);
       formData.append("price", productPrice);
+      formData.append("storeID", storeID);
 
       productImages.forEach((image) => {
         formData.append(`images`, image);

@@ -22,3 +22,8 @@ code {
   height: 96px;
   object-fit: contain;
 }
+.shop-thumbnail {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+}

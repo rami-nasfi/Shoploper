@@ -48,21 +48,22 @@ function AddStore() {
                 Store Name
               </label>
               <div className="input-group ">
+                <span className="input-group-text" id="basic-addon2">
+                  {window.location.host}/store/
+                </span>
                 <input
                   type="text"
                   className="form-control"
                   aria-describedby="basic-addon2"
                   id="storeName"
-                  placeholder="Please write your store name"
+                  placeholder="my-shop"
                   onChange={(e) => {
                     setErrors({});
                     setStoreName(e.target.value);
                   }}
                 />
-                <span className="input-group-text" id="basic-addon2">
-                  .shoploper.com
-                </span>
               </div>
+              <small className="text-body-secondary">This is the address of your shop. Use letters, numbers and hyphens.</small>
               {errors.errorMsg && <small className="text-danger">{errors.errorMsg}</small>}
             </div>
             <button type="submit" className="btn btn-primary">

@@ -4,6 +4,7 @@ import "../styles/Sidebar.css";
 import { FaUser, FaUserGroup, FaFileInvoiceDollar, FaFolderOpen, FaTag, FaChartPie, FaShop } from "react-icons/fa6";
 import { useStoreID } from "../App";
 import bootstrapBundleMin from "bootstrap/dist/js/bootstrap.bundle.min";
+import ShopLink from "./ShopLink";
 import { useAuth } from "../contexts/RoleContext";
 import api, { getErrorMessage } from "../utils/api";
 import { toast } from "react-toastify";
@@ -44,6 +45,8 @@ function Sidebar() {
       .catch((error) => toast.error(getErrorMessage(error)));
   }, [storeID]);
 
+  const currentStore = stores.find(({ _id }) => _id === storeID);
+
   return (
     <>
       <div className="offcanvas-lg offcanvas-start d-lg-flex flex-column h-100  border-0" tabIndex="-1" id="offcanvasSidebar">
@@ -73,6 +76,11 @@ function Sidebar() {
                   ))}
                 </select>
               </li>
+              {currentStore && (
+                <li className="nav-item mb-3">
+                  <ShopLink name={currentStore.name} />
+                </li>
+              )}
 
               <li className="nav-item mb-3">
                 <Link

@@ -41,9 +41,7 @@ function MainNavigation() {
         onMouseLeave={() => setEdit(false)}
       >
         <div className="container-fluid position-relative">
-          <span className="navbar-brand">
-            Menu
-          </span>
+          <span className="navbar-brand">Menu</span>
           <button
             className="navbar-toggler"
             type="button"
