@@ -6,15 +6,16 @@ Shoploper is a web application to create and manage online stores without progra
 
 ![Dashboard](docs/dashboard.png)
 
-| Orders | Shop menu with drag and drop |
-| --- | --- |
-| ![Orders](docs/orders.png) | ![Theme](docs/theme.png) |
+| Orders | Shop menu with drag and drop | Public shop |
+| --- | --- | --- |
+| ![Orders](docs/orders.png) | ![Theme](docs/theme.png) | ![Shop](docs/shop.png) |
 
 The screenshots use demo data.
 
 ## Features
 
-- **Several stores** for one account, each with its own data
+- **Several stores** for one account, each with its own categories, products, customers, orders, menu and team
+- **Public shop** for each store, with its own link: `/store/my-shop`. Visitors see only the active products, without an account
 - **Products and categories** with images, search, status filter and pagination
 - **Customers and orders:** the total is calculated by the server, and an old order keeps the prices of its day
 - **Dashboard** with the earnings, the number of orders, customers and products, and the last orders
@@ -32,6 +33,7 @@ The screenshots use demo data.
 ## Security choices
 
 - Every request checks the token, and then that the user has access to the store.
+- The public shop sends only the name, menu, categories and active products of one store, never its customers or orders.
 - The API never returns a password, even hashed.
 - A public signup always creates an admin of his own stores. Only an admin can create a staff account.
 - For an order, the browser sends only the products and quantities. The prices come from the database, so they cannot be changed by the client.
@@ -74,6 +76,10 @@ cp .env.example .env
 npm start
 ```
 
+## Hosting
+
+The client is a single page application, so the static host must send every address to `index.html`. On Render: Redirects/Rewrites, source `/*`, destination `/index.html`, action Rewrite.
+
 ## Tests
 
 The tests need a MongoDB database. They delete its data, so use an empty one.
@@ -86,7 +92,7 @@ MONGODB_TEST_URI=mongodb://127.0.0.1:27017/shoploper-test npm test
 ## Next steps
 
 - Reset of a forgotten password by email
-- Public page of each store, where customers can order
+- Cart, so that visitors can order from the public shop
 - Stock of the products
 
 ## Contact
